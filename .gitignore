@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+venv/
+ENV/
+
+# Django
+db.sqlite3
+static/
+media/
+
+
+node_modules/
+dist/
+.env.local
+.vscode/
+
+postgres_data/

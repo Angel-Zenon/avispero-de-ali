@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: avispero_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-avispero_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    container_name: avispero_backend
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    depends_on:
+      - db
+
+  #frontend:
+   # build: ./frontend
+    #container_name: avispero_frontend
+    #volumes:
+    #  - ./frontend:/app
+    #  - /app/node_modules  # Evita que los módulos locales sobreescriban a los del contenedor
+    #ports:
+    #  - "5173:5173"
+    #stdin_open: true # Permite interactividad si es necesario
+    #depends_on:
+    #  - backend
+
+volumes:
+  postgres_data:
