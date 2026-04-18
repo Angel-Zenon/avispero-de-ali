@@ -14,7 +14,7 @@ Tener instalado docker
 Siga las siguientes instrucciones para la instalacion del proyecto:
 1. Clonar el repositorio en tu entorno local: git clone
 2. Crear archivo .env con las credenciales del projecto basado en .env.example
-3. En el directorio raiz ejecutar el comando: docker-compose up --build
+3. En el directorio raiz ejecutar el comando: docker compose up --build
 
 ### Autores
 Por definir
