@@ -1,16 +1,16 @@
 services:
-    db:
-        image: postgres:15-alpine
-        container_name: avispero_db
-        restart: always
-        environment:
-            POSTGRES_USER: ${DB_USER:-postgres}
-            POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
-            POSTGRES_DB: ${DB_NAME:-avispero_db}
-        ports:
-            - "5433:5432"
-        volumes:
-            - postgres_data:/var/lib/postgresql/data
+  db:
+    image: postgres:15-alpine
+    container_name: avispero_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-avispero_db}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
 
     backend:
         build: ./backend
