@@ -1,4 +1,8 @@
+import { Link, useLocation } from 'react-router-dom';
+
 export const Sidebar = () => {
+  const location = useLocation(); // Esto detecta en qué página estás automáticamente
+
   return (
     <aside className="bg-surface dark:bg-neutral-950 h-screen w-64 fixed left-0 top-0 border-r border-outline-variant/10 flex flex-col p-6 space-y-4 z-50">
       <div className="flex flex-col mb-8">
@@ -12,11 +16,22 @@ export const Sidebar = () => {
       </div>
 
       <nav className="space-y-1 flex-1">
-        <SidebarLink icon="login" label="Check-in" active />
-        <SidebarLink icon="group" label="Miembros" />
-        <SidebarLink icon="calendar_today" label="Horarios" />
-        <SidebarLink icon="payments" label="Pagos" />
-        <SidebarLink icon="settings" label="Configuración" />
+        {/* Usamos el path exacto que definiste en App.tsx */}
+        <SidebarLink 
+          icon="login" 
+          label="Check-in" 
+          to="/access-control" 
+          active={location.pathname === '/access-control'} 
+        />
+        <SidebarLink 
+          icon="group" 
+          label="Miembros" 
+          to="/members" 
+          active={location.pathname === '/members'} 
+        />
+        <SidebarLink icon="calendar_today" label="Horarios" to="/horarios" />
+        <SidebarLink icon="payments" label="Pagos" to="/pagos" />
+        <SidebarLink icon="settings" label="Configuración" to="/settings" />
       </nav>
 
       <div className="mt-auto">
@@ -28,14 +43,17 @@ export const Sidebar = () => {
   );
 };
 
-// Sub-componente interno para los links
-const SidebarLink = ({ icon, label, active = false }: { icon: string, label: string, active?: boolean }) => (
-  <a className={`flex items-center space-x-3 px-4 py-3 rounded-xl transition-all ${
-    active 
-    ? 'bg-primary-container text-on-primary-container font-bold shadow-sm' 
-    : 'text-on-surface-variant hover:bg-surface-container-high'
-  }`} href="#">
+// Cambiamos 'a' por 'Link' y 'href' por 'to'
+const SidebarLink = ({ icon, label, to, active = false }: { icon: string, label: string, to: string, active?: boolean }) => (
+  <Link 
+    to={to} 
+    className={`flex items-center space-x-3 px-4 py-3 rounded-xl transition-all ${
+      active 
+      ? 'bg-primary-container text-on-primary-container font-bold shadow-sm' 
+      : 'text-on-surface-variant hover:bg-surface-container-high'
+    }`}
+  >
     <span className="material-symbols-outlined text-xl">{icon}</span>
     <span className="font-body text-sm">{label}</span>
-  </a>
+  </Link>
 );
