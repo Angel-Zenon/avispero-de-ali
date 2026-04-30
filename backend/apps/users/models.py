@@ -37,6 +37,5 @@ class Cliente(Usuario):
 
 class Empleado(Usuario):
     dias_laborables = models.JSONField()
-    
     def __str__(self):
         return f'{self.first_name} {self.last_name}'

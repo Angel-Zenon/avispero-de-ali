@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from datetime import timedelta
 
 load_dotenv()
 
@@ -135,3 +136,23 @@ CORS_ALLOWED_ORIGINS = [
 
 # Si necesitas enviar credenciales (como cookies en el futuro, aunque usemos JWT ahora), habilita esto:
 CORS_ALLOW_CREDENTIALS = True
+
+REST_FRAMEWORK = {
+    # Forzar a que todas las vistas requieran JWT por defecto
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ),
+    # Forzar a que ningún endpoint sea público a menos que se especifique en la vista
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
+}
+
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60), # Token de corta vida para seguridad
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),    # Token de larga vida para renovar la sesión sin volver a pedir credenciales
+    'ROTATE_REFRESH_TOKENS': True,                  # Emite un nuevo refresh token al usar el anterior
+    'BLACKLIST_AFTER_ROTATION': True,               # Invalida los refresh tokens viejos (requiere migrar la app de blacklist si la usas)
+    'AUTH_HEADER_TYPES': ('Bearer',),               # El frontend debe enviar: "Authorization: Bearer <token>"
+}
