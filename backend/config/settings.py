@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'apps.users',
     'apps.pays',
+    'apps.asistencias'
 ]
 
 MIDDLEWARE = [

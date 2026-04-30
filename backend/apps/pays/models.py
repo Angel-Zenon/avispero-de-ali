@@ -24,7 +24,7 @@ class TipoMembresia(models.Model):
 class Membresia(models.Model):
     tipo_membresia = models.ForeignKey(TipoMembresia, on_delete=models.PROTECT)
     # ATENCIÓN: Revisa si esto realmente debe apuntar a Empleado o a un modelo Cliente
-    cliente = models.ForeignKey('users.Empleado', on_delete=models.PROTECT, related_name='membresias_cliente')
+    cliente = models.ForeignKey('users.Cliente', on_delete=models.PROTECT, related_name='membresias_cliente')
     
     descuento = models.BooleanField(default=False)
     porcentaje_descuento = models.DecimalField(
