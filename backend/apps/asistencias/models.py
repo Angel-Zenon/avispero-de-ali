@@ -6,5 +6,4 @@ class Asistencia(models.Model):
     fecha_asistencia = models.DateField(auto_now_add=True)
     
     def __str__(self) -> str :
-        return f"{cliente.first_name} en {fecha_asistencia}"
-    
+        return f"{self.cliente.first_name} en {self.fecha_asistencia}"    
