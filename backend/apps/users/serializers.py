@@ -12,23 +12,36 @@ class UsuarioSerializer(serializers.ModelSerializer):
         model = Usuario
         fields = ['id', 'first_name', 'last_name', 'email', 'password', 'curp', 'telefono', 'fotografia', 'huella_digital']
         
-class ClienteSerializer(serializers.ModelSerializer):
-    """
-    PARA CREAR UN USUARIO Y CLIENTE AL MISMO TIEPO ES MUY DIFICIL con esta optativa
-    para ello  
-    Sobreescribir el método create() dentro de ClienteSerializer para manejar la transacción manualmente: primero guardar el Usuario, sacar su ID, y luego guardar el Cliente.
-    Ó
-    Crear los usuarios en un endpoint exclusivo (/api/auth/register/) y luego crear el perfil de cliente enviando solo el ID.
-    """
+
+
+# Creando el READ/WRITE DE cliente Serializer
+
+class ClienteReadSerializer(serializers.ModelSerializer):
+    # Para leer, necesitamos JSon anidados
+    usuario = UsuarioSerializer(read_only=True) # Anidamos parar ver los datos
     
-    usuario = UsuarioSerializer(read_only=True)
     class Meta:
         model = Cliente
-        fields = ['id', 'usuario', 'telefono_emergencia', 'alergias', 'enfermedades']
+        fields = '__all__'        
         
-class EmpleadoSerializer(serializers.ModelSerializer) :
-    
+class ClienteWriteSerializer(serializers.ModelSerializer) :
+    class Meta:
+        model = Cliente
+        fields = '__all__' # aqui a el usuario se le trata como un simple ID
+        
+        
+class EmpleadoReadSerializer(serializers.ModelSerializer):
     usuario = UsuarioSerializer(read_only=True)
     class Meta: 
-        mode = Empleado
-        fields = ['id', 'usuario', 'cargo']
+        model = Empleado
+        fields = [
+            'id', 
+            'usuario', 
+            'cargo'
+        ]
+
+class EmpleadoWriteSerializer(serializers.ModelSerializer) :
+    class Meta: 
+        model = Empleado
+        fields = '__all__'
+    
