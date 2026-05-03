@@ -14,6 +14,8 @@ urlpatterns = [
     
     # Endpoint para Refresh. Recibe {refresh} -> Devuelve un nuevo {access}
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
-    # Endpoint para consultar app de clientes
-    path('api/users/', include('apps.users.urls'))
+    # Endpoint para consultar app de users
+    path('api/users/', include('apps.users.urls')),
+    # Endpoint para app de pays
+    path('api/pays/', include('apps.pays.urls')),
 ]
