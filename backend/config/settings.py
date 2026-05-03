@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from datetime import timedelta
 
 load_dotenv()
 
@@ -30,13 +31,18 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'rest_framework',
+    'corsheaders',
+    'rest_framework_simplejwt',
     'apps.users',
     'apps.pays',
+    'apps.asistencias'
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -122,3 +128,32 @@ STATIC_URL = 'static/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+
+# Permitir explícitamente el puerto por defecto de Vite (React)
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+# Si necesitas enviar credenciales (como cookies en el futuro, aunque usemos JWT ahora), habilita esto:
+CORS_ALLOW_CREDENTIALS = True
+
+REST_FRAMEWORK = {
+    # Forzar a que todas las vistas requieran JWT por defecto
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ),
+    # Forzar a que ningún endpoint sea público a menos que se especifique en la vista
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
+}
+
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60), # Token de corta vida para seguridad
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),    # Token de larga vida para renovar la sesión sin volver a pedir credenciales
+    'ROTATE_REFRESH_TOKENS': True,                  # Emite un nuevo refresh token al usar el anterior
+    'BLACKLIST_AFTER_ROTATION': True,               # Invalida los refresh tokens viejos (requiere migrar la app de blacklist si la usas)
+    'AUTH_HEADER_TYPES': ('Bearer',),               # El frontend debe enviar: "Authorization: Bearer <token>"
+}
