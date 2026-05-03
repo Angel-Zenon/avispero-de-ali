@@ -1,6 +1,6 @@
 
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
@@ -14,4 +14,6 @@ urlpatterns = [
     
     # Endpoint para Refresh. Recibe {refresh} -> Devuelve un nuevo {access}
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    # Endpoint para consultar app de clientes
+    path('api/users/', include('apps.users.urls'))
 ]

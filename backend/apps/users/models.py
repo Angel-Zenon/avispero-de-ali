@@ -52,7 +52,7 @@ class Usuario(AbstractUser):
         if not self.codigo_usuario:
             self.codigo_usuario =  generar_codigo_usuario()
             
-        super.save(*args, **kwargs)
+        super().save(*args, **kwargs)
     
     def __str__(self):
         return f'{self.codigo_usuario} {self.first_name} {self.last_name}'
