@@ -14,8 +14,8 @@ class UsuarioSerializer(serializers.ModelSerializer):
         
 class ClienteSerializer(serializers.ModelSerializer):
     """
-    PARA CREAR UN USUARIO Y CLIENTE AL MISMO TIEPO ES MUY DIFIL con esta optativa
-    para ello mejor 
+    PARA CREAR UN USUARIO Y CLIENTE AL MISMO TIEPO ES MUY DIFICIL con esta optativa
+    para ello  
     Sobreescribir el método create() dentro de ClienteSerializer para manejar la transacción manualmente: primero guardar el Usuario, sacar su ID, y luego guardar el Cliente.
     Ó
     Crear los usuarios en un endpoint exclusivo (/api/auth/register/) y luego crear el perfil de cliente enviando solo el ID.

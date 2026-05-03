@@ -23,7 +23,7 @@ class TipoMembresia(models.Model):
     
 class Membresia(models.Model):
     tipo_membresia = models.ForeignKey(TipoMembresia, on_delete=models.PROTECT)
-    
+
     cliente = models.ForeignKey('users.Cliente', on_delete=models.PROTECT, related_name='membresias_cliente')
     
     descuento = models.BooleanField(default=False)
