@@ -15,7 +15,7 @@ class MetodoPago(models.Model):
     
 class TipoMembresia(models.Model):
     nombre = models.CharField(max_length=30)
-    descripcion = models.TextField() # 'descripcion_membresia' es redundante si ya está en la clase TipoMembresia
+    descripcion = models.TextField() 
     monto = models.DecimalField(max_digits=10, decimal_places=2)
     
     def __str__(self):
@@ -23,7 +23,7 @@ class TipoMembresia(models.Model):
     
 class Membresia(models.Model):
     tipo_membresia = models.ForeignKey(TipoMembresia, on_delete=models.PROTECT)
-    # ATENCIÓN: Revisa si esto realmente debe apuntar a Empleado o a un modelo Cliente
+    
     cliente = models.ForeignKey('users.Cliente', on_delete=models.PROTECT, related_name='membresias_cliente')
     
     descuento = models.BooleanField(default=False)
@@ -34,7 +34,7 @@ class Membresia(models.Model):
         validators=[MinValueValidator(0.00), MaxValueValidator(1.00)]
     )
     
-    # Resuelve tu duda: Establece la fecha actual + 30 días automáticamente al crear
+    
     fecha_vencimiento = models.DateField(default=fecha_vencimiento_default)
 
     def __str__(self):
@@ -44,16 +44,16 @@ class Membresia(models.Model):
 class PagoMembresia(models.Model):
     membresia = models.ForeignKey(Membresia, on_delete=models.PROTECT)
     metodo_pago = models.ForeignKey(MetodoPago, on_delete=models.PROTECT)
-    # ATENCIÓN: Revisa que la app 'users' tenga el modelo 'Empleado' exactamente con esa capitalización
+    
     empleado = models.ForeignKey('users.Empleado', on_delete=models.PROTECT, related_name='pagos_procesados')
     
-    # Resuelve tu duda: auto_now_add=True guarda automáticamente la fecha en la que se crea el registro
+    
     fecha_pago = models.DateField(auto_now_add=True) 
     
     monto_cobrado = models.DecimalField(max_digits=10, decimal_places=2, blank=True)
 
     def save(self, *args, **kwargs):
-        # Resuelve tu duda del cálculo: Interceptamos el guardado para calcular el monto
+        # Al guardar, automaticamente se hace el descuento
         if not self.monto_cobrado:
             monto_base = self.membresia.tipo_membresia.monto
             if self.membresia.descuento:
