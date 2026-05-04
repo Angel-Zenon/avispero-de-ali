@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import Membresia, PagoMembresia, MetodoPago, TipoMembresia
 
-from users.serializers import ClienteSerializer, EmpleadoSerializer
+from apps.users.serializers import ClienteSerializer, EmpleadoReadSerializer
 
 class MetodoPagoSerializer(serializers.ModelSerializer) :
     class Meta: 
@@ -42,9 +42,9 @@ class PagoMembresiaReadSerializer(serializers.ModelSerializer) :
     membresia, metodo_pago, empleado
     y el cliente (React) los recibe
     """
-    membresia = MembresiaSerializer(read_only=True)
+    membresia = MembresiaReadSerializer(read_only=True)
     metodo_pago = MetodoPagoSerializer(read_only=True)
-    empleado = EmpleadoSerializer(read_only=True)
+    empleado = EmpleadoReadSerializer(read_only=True)
     
     class Meta: 
         model = PagoMembresia

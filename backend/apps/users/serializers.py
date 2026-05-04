@@ -15,20 +15,11 @@ class UsuarioSerializer(serializers.ModelSerializer):
 
 
 # Creando el READ/WRITE DE cliente Serializer
-
-class ClienteReadSerializer(serializers.ModelSerializer):
-    # Para leer, necesitamos JSon anidados
-    usuario = UsuarioSerializer(read_only=True) # Anidamos parar ver los datos
-    
+class ClienteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cliente
-        fields = '__all__'        
-        
-class ClienteWriteSerializer(serializers.ModelSerializer) :
-    class Meta:
-        model = Cliente
-        fields = '__all__' # aqui a el usuario se le trata como un simple ID
-        
+        fields = '__all__'
+        read_only_fields = ['codigo_cliente']
         
 class EmpleadoReadSerializer(serializers.ModelSerializer):
     usuario = UsuarioSerializer(read_only=True)

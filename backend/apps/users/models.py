@@ -5,12 +5,12 @@ from django.contrib.auth.models import AbstractUser
 from django.contrib.postgres.fields import ArrayField # Modulo para trabajar con arreglos en postgres
 
 
-def generar_codigo_usuario() -> str:
+def generar_codigo_unico_cliente() -> str:
     while True:
         
         codigo =str(random.randint(100000, 999999)) 
         # Consultamos si no hay un usuario con ese código
-        if not Usuario.objects.filter(codigo_usuario=codigo) :
+        if not Cliente.objects.filter(codigo_cliente=codigo) :
             return codigo
 
 # Create your models here.
@@ -36,39 +36,48 @@ class Usuario(AbstractUser):
         last_login,
         date_joined,
     """
-    codigo_usuario = models.CharField(
-        max_length = 6,
-        unique=True,
-        editable=False,
-        db_index=True
-    )
     curp = models.CharField(max_length=18, unique=True)
     telefono = models.CharField(max_length=15)
     fotografia = models.ImageField(upload_to='fotos/', blank=True, null=True)
     huella_digital = models.FileField(upload_to='huellas/' ,blank=True, null=True)
     
-    def save(self, *args, **kwargs):
-        
-        if not self.codigo_usuario:
-            self.codigo_usuario =  generar_codigo_usuario()
-            
-        super().save(*args, **kwargs)
+  
     
     def __str__(self):
         return f'{self.codigo_usuario} {self.first_name} {self.last_name}'
     
 class Cliente(models.Model):
-    usuario = models.OneToOneField(
-        Usuario, 
-        on_delete=models.CASCADE,
-        primary_key=True # indicamos que el usuario será la pk
-    )
+    
+    # Datos de Identidad 
+    nombres = models.CharField(max_length=60)
+    apellido_paterno = models.CharField(max_length=30)
+    apellido_materno = models.CharField(max_length=30)
+    curp = models.CharField(max_length=18, unique=True)
+    fecha_nacimiento = models.DateField(null=True, blank=True)
+    
+    # Contacto 
+    telefono = models.CharField(max_length=15)
+    correo_electronico = models.EmailField(unique=True, blank=True, null=True)
+    
+    # Biometría y Archivos 
+    fotografia = models.ImageField(upload_to='clientes/fotos/', blank=True, null=True)
+    huella_digital = models.FileField(upload_to='clientes/huellas/', blank=True, null=True)
+
     telefono_emergencia = models.CharField(max_length=15)
     alergias = models.TextField(blank=True, null=True)
     enfermedades = models.TextField(blank=True, null=True)
+    estatus = models.BooleanField(default=True)
     
+    # ID regla de Negocio
+    codigo_cliente = models.CharField(max_length=6, unique=True, editable=False, db_index=True)
+
+    def save(self, *args, **kwargs):
+        if not self.codigo_cliente:
+            self.codigo_cliente = generar_codigo_unico_cliente()
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f'{self.usuario.first_name} {self.usuario.last_name}'
+        return f'[{self.codigo_cliente}] {self.nombres} {self.apellido_paterno}'
 
 
 class Empleado(models.Model):
