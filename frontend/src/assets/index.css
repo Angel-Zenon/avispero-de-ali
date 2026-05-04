@@ -1,0 +1,52 @@
+/* 1. Importación de Tailwind V4 */
+@import "tailwindcss";
+@config "../../tailwind.config.js";
+
+/* 2. Reset global */
+:root {
+  /* Eliminamos color-scheme y background-color sólido de aquí */
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  /* El fondo debe estar aquí, no en :root, para que el z-index de los orbes funcione */
+  background-color: #f6f6f6; 
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* 3. Orbes del Avispero */
+.orbe-amarillo {
+  position: fixed;
+  width: 600px; /* Un poco más grandes para que se noten */
+  height: 600px;
+  border-radius: 50%;
+  /* Usamos un degradado radial para que el borde no se vea cortado */
+  background: radial-gradient(circle, rgba(255, 215, 9, 0.2) 0%, rgba(255, 215, 9, 0) 70%);
+  filter: blur(80px);
+  bottom: -150px;
+  right: -150px;
+  z-index: 1; /* Cambiamos a 1 para asegurar visibilidad */
+  pointer-events: none;
+}
+
+.orbe-secundario {
+  position: fixed;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 231, 82, 0.15) 0%, rgba(242, 231, 82, 0) 70%);
+  filter: blur(100px);
+  top: -150px;
+  left: -150px;
+  z-index: 1; /* Cambiamos a 1 para asegurar visibilidad */
+  pointer-events: none;
+}
+
+/* 4. Ajuste para que el contenido no quede debajo de los orbes */
+main {
+  position: relative;
+  z-index: 10;
+}

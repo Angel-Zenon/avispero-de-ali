@@ -1,4 +1,16 @@
 services:
+  frontend:
+    build: ./frontend
+    container_name: avispero_frontend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    stdin_open: true
+    depends_on:
+      - backend
+
   db:
     image: postgres:15-alpine
     container_name: avispero_db
@@ -12,29 +24,20 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
-    backend:
-        build: ./backend
-        container_name: avispero_backend
-        volumes:
-            - ./backend:/app
-        ports:
-            - "8000:8000"
-        env_file:
-            - ./backend/.env
-        depends_on:
-            - db
-
-    #frontend:
-    # build: ./frontend
-    #container_name: avispero_frontend
-    #volumes:
-    #  - ./frontend:/app
-    #  - /app/node_modules  # Evita que los módulos locales sobreescriban a los del contenedor
-    #ports:
-    #  - "5173:5173"
-    #stdin_open: true # Permite interactividad si es necesario
-    #depends_on:
-    #  - backend
+  backend:
+    build: ./backend
+    container_name: avispero_backend
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+    depends_on:
+      - db
 
 volumes:
-    postgres_data:
+  postgres_data:
