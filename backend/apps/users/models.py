@@ -36,12 +36,14 @@ class Usuario(AbstractUser):
         last_login,
         date_joined,
     """
+    email = models.EmailField(unique=True)
     curp = models.CharField(max_length=18, unique=True)
     telefono = models.CharField(max_length=15)
     fotografia = models.ImageField(upload_to='fotos/', blank=True, null=True)
     huella_digital = models.FileField(upload_to='huellas/' ,blank=True, null=True)
     
-  
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = ['username', 'first_name', 'last_name']
     
     def __str__(self):
         return f'{self.first_name} {self.last_name}'
