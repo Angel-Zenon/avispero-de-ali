@@ -1,15 +1,20 @@
 # Dependencias
-node_modules/
-dist/
-build/
+**/node_modules/
+**/dist/
+**/build/
+
+# Python / Backend
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
 
 # Variables de entorno (¡MUY IMPORTANTE!)
-.env
-.env.local
+**/.env
+.env.*
 
-# Docker
-.docker/
-
-# Archivos de sistema
+# Archivos de sistema y carpetas de Docker
 .DS_Store
 Thumbs.db
+postgres_data/

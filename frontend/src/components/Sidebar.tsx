@@ -29,8 +29,12 @@ export const Sidebar = () => {
           to="/members" 
           active={location.pathname === '/members'} 
         />
-        <SidebarLink icon="calendar_today" label="Horarios" to="/horarios" />
-        <SidebarLink icon="payments" label="Pagos" to="/pagos" />
+        <SidebarLink 
+          icon="person_add"
+          label="Registrar"
+          to="/registro"
+          active={location.pathname==='/registro'}
+        />
         <SidebarLink icon="settings" label="Configuración" to="/settings" />
       </nav>
 
