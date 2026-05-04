@@ -16,7 +16,7 @@ class UsuarioViewSet(viewsets.ModelViewSet) :
 class ClienteViewSet(viewsets.ModelViewSet):
     queryset = Cliente.objects.all() 
     serializer_class = ClienteSerializer
-    permissions_classes = [IsRecepcionista]
+    permission_classes = [IsRecepcionista]
 class EmpleadoViewSet(viewsets.ModelViewSet) :
     queryset = Empleado.objects.select_related('usuario', 'cargo').all()
     permission_classes = [IsAdministrador]
