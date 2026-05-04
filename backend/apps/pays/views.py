@@ -5,8 +5,7 @@ from .serializers import (
     MembresiaWriteSerializer, MembresiaReadSerializer,
     PagoMembresiaWriteSerializer, PagoMembresiaReadSerializer
 )
-from users.permissions import IsAdministrador, IsRecepcionista
-
+from apps.users.permissions import IsRecepcionista, IsAdministrador
 
 class MetodoPagoViewSet(viewsets.ModelViewSet):
     queryset = MetodoPago.objects.all()
