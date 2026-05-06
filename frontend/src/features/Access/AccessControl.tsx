@@ -6,6 +6,7 @@ type ValidationStatus = 'idle' | 'success' | 'error' | 'loading';
 export const AccessControl = () => {
   const [pin, setPin] = useState("");
   const [status, setStatus] = useState<ValidationStatus>('idle');
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const navigate = useNavigate(); 
   const MAX_ID_LENGTH = 6;
 
