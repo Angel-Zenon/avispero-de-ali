@@ -35,6 +35,18 @@ export const Sidebar = () => {
           to="/registro"
           active={location.pathname==='/registro'}
         />
+        <SidebarLink 
+          icon="payments"
+          label="Pagos"
+          to="/pagos"
+          active={location.pathname==='/pagos'}
+        />
+        <SidebarLink 
+          icon="badge"
+          label="Personal"
+          to="/personal"
+          active={location.pathname.startsWith('/personal')}
+        />
         <SidebarLink icon="settings" label="Configuración" to="/settings" />
       </nav>
 

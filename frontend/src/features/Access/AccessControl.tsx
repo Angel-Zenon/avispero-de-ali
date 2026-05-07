@@ -1,14 +1,16 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 type ValidationStatus = 'idle' | 'success' | 'error' | 'loading';
 
 export const AccessControl = () => {
+  const navigate = useNavigate();
   const [pin, setPin] = useState("");
   const [status, setStatus] = useState<ValidationStatus>('idle');
   const MAX_ID_LENGTH = 6;
 
   const mockMember = {
-    id: "88234",
+    id: "882340",
     name: "Ivan",
     plan: "Premium",
     daysLeft: 142,
@@ -144,7 +146,8 @@ export const AccessControl = () => {
               <p className="font-headline font-bold text-xl uppercase tracking-widest">Esperando identificación...</p>
             </div>
             <div className="w-full max-w-md pt-8 border-t border-outline-variant/10">
-              <button 
+              <button
+                onClick={() => navigate('/registro')}
                 className="w-full group bg-white border-2 border-dashed border-primary/30 hover:border-primary hover:bg-primary/5 p-8 rounded-3xl transition-all flex flex-col items-center space-y-3"
               >
                 <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -152,7 +155,7 @@ export const AccessControl = () => {
                 </div>
                 <div className="text-center">
                   <p className="text-sm font-black text-on-surface uppercase tracking-widest">¿Cliente Nuevo?</p>
-                  <p className="text-xs text-on-surface-variant font-medium">Registrar nuevo socio en el sistema</p>
+                  <p className="text-xs text-on-surface-variant font-medium">Registrar nuevo cliente en el sistema</p>
                 </div>
               </button>
             </div>
@@ -182,7 +185,7 @@ export const AccessControl = () => {
                       ¡Bienvenido, {mockMember.name}!
                     </h2>
                     <p className="text-on-surface-variant text-sm font-medium">
-                      Socio #{mockMember.id}-X • Plan {mockMember.plan}
+                      Socio #{mockMember.id} • Plan {mockMember.plan}
                     </p>
                   </div>
                 </div>
@@ -204,7 +207,8 @@ export const AccessControl = () => {
             </div>
 
             {/* BOTÓN EXTRA: Por si el socio validado viene acompañado de un amigo que quiere registrarse */}
-            <button 
+            <button
+              onClick={() => navigate('/registro')}
               className="w-full bg-white border border-outline-variant/20 hover:border-primary/50 p-4 rounded-xl transition-all flex items-center justify-center space-x-3 shadow-sm hover:shadow-md group"
             >
               <span className="material-symbols-outlined text-primary group-hover:scale-110 transition-transform">person_add</span>
@@ -232,17 +236,18 @@ export const AccessControl = () => {
 
             {/* BOTONES RESTAURADOS: Recuperar ID y Nuevo Socio */}
             <div className="flex space-x-4">
-              <button 
-                onClick={() => console.log('Pendiente: Lógica Recuperar ID')} 
+              <button
+                onClick={() => console.log('Pendiente: Lógica Recuperar ID')}
                 className="flex-1 py-4 bg-[#e5e7e7] rounded-xl text-[11px] font-black tracking-widest text-[#5a5c5c] hover:bg-surface-variant transition-colors uppercase"
               >
                 Recuperar ID
               </button>
-              <button 
+              <button
+                onClick={() => navigate('/registro')}
                 className="flex-1 py-4 bg-primary text-on-primary rounded-xl font-black tracking-widest text-[11px] uppercase shadow-lg hover:bg-primary-dim transition-all flex items-center justify-center space-x-2"
               >
                 <span className="material-symbols-outlined text-lg">person_add</span>
-                <span>Nuevo Socio</span>
+                <span>Nuevo Cliente</span>
               </button>
             </div>
           </div>
