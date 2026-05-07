@@ -4,9 +4,11 @@ interface PasswordInputProps {
   label: string;
   placeholder?: string;
   required?: boolean;
+  value?: string;
+  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
-export const PasswordInput = ({ label, placeholder = "••••••••", required = true }: PasswordInputProps) => {
+export const PasswordInput = ({ label, placeholder = "••••••••", required = true, value, onChange }: PasswordInputProps) => {
   const [showPassword, setShowPassword] = useState(false);
 
   return (
@@ -24,6 +26,8 @@ export const PasswordInput = ({ label, placeholder = "••••••••",
           className="w-full bg-surface-container-low border-2 border-transparent focus:border-primary-container/30 focus:bg-white rounded-xl py-4 pl-12 pr-12 text-on-surface font-body text-base transition-all outline-none"
           placeholder={placeholder}
           required={required}
+          value={value}
+          onChange={onChange}
         />
 
         <button 

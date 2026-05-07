@@ -2,7 +2,16 @@ import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
 import { Login } from './features/auth/views/Login';
 import { AccessControl } from './features/Access/AccessControl';
 import { MembersDashboard } from './features/Members/MembersDashboard';
+import { Registro } from './features/Members/Registro';
+import { Pagos } from './features/Payments/Pagos';
+import { Recibo } from './features/Payments/Recibo';
+import { AdminStaffRegistration } from './features/Personal/AdminStaffRegistration';
+import { AdminStaffManager } from './features/Personal/AdminStaffManager';
+import { AdminLayout } from './components/AdminLayout';
 import { MainLayout } from './components/MainLayout';
+import { PaymentsDashboard } from './features/Payments/PaymentsDashboard';
+import { StaffDashboard } from './features/Personal/StaffDashboard';
+import { StaffRegistration } from './features/Personal/StaffRegistration';
 
 const router = createBrowserRouter([
   {
@@ -13,6 +22,20 @@ const router = createBrowserRouter([
   {
     path: "/login",
     element: <Login />,
+  },
+  {
+    path: "/admin",
+    element: <AdminLayout />,
+    children: [
+      {
+        path: "personal",
+        element: <AdminStaffRegistration />
+      },
+      {
+        path: "gestor",
+        element: <AdminStaffManager />
+      }
+    ]
   },
   {
     /**
@@ -29,6 +52,26 @@ const router = createBrowserRouter([
       {
         path: "/members",
         element: <MembersDashboard />,
+      },
+      {
+        path: "/registro",
+        element: <Registro />,
+      },
+      {
+        path: "/pagos",
+        element: <PaymentsDashboard />,
+      },
+      {
+        path: "/personal",
+        element: <StaffDashboard />,
+      },
+      {
+        path: "/personal/nuevo",
+        element: <StaffRegistration />,
+      },
+      {
+        path: "/recibo",
+        element: <Recibo />,
       },
       // Aquí puedes seguir agregando /payments, /settings, etc.
     ]
