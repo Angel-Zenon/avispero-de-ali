@@ -9,6 +9,9 @@ import { AdminStaffRegistration } from './features/Personal/AdminStaffRegistrati
 import { AdminStaffManager } from './features/Personal/AdminStaffManager';
 import { AdminLayout } from './components/AdminLayout';
 import { MainLayout } from './components/MainLayout';
+import { PaymentsDashboard } from './features/Payments/PaymentsDashboard';
+import { StaffDashboard } from './features/Personal/StaffDashboard';
+import { StaffRegistration } from './features/Personal/StaffRegistration';
 
 const router = createBrowserRouter([
   {
@@ -56,7 +59,15 @@ const router = createBrowserRouter([
       },
       {
         path: "/pagos",
-        element: <Pagos />,
+        element: <PaymentsDashboard />,
+      },
+      {
+        path: "/personal",
+        element: <StaffDashboard />,
+      },
+      {
+        path: "/personal/nuevo",
+        element: <StaffRegistration />,
       },
       {
         path: "/recibo",
