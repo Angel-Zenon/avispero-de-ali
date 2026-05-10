@@ -1,12 +1,10 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom"; 
 
 type ValidationStatus = 'idle' | 'success' | 'error' | 'loading';
 
 export const AccessControl = () => {
   const [pin, setPin] = useState("");
   const [status, setStatus] = useState<ValidationStatus>('idle');
-  const navigate = useNavigate(); 
   const MAX_ID_LENGTH = 6;
 
   const mockMember = {

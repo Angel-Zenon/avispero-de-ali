@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from "../../../components/Button";
 import { PasswordInput } from "../../../components/PasswordInput";
 
 export const Login = () => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const navigate = useNavigate();
 
   /**
@@ -12,9 +15,12 @@ export const Login = () => {
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Simulación de validación exitosa
-    // Aquí conectarás con tu backend en el futuro
-    navigate('/access-control');
+    // Simulación de validación
+    if (email === 'admi@gmail.com' && password === '1234') {
+      navigate('/admin/personal');
+    } else {
+      navigate('/access-control');
+    }
   };
 
   return (
@@ -68,12 +74,18 @@ export const Login = () => {
                   className="w-full bg-surface-container-low border-2 border-transparent focus:border-primary-container/30 focus:bg-white rounded-xl py-4 pl-12 pr-4 text-on-surface font-body text-base transition-all outline-none"
                   placeholder="admin@avispero.com" 
                   required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
             </div>
 
             {/* Campo: Contraseña (Componente con lógica de visibilidad interna) */}
-            <PasswordInput label="Contraseña" />
+            <PasswordInput 
+              label="Contraseña" 
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
 
             {/* Botón de Entrada */}
             <div className="pt-2">
