@@ -2,24 +2,43 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from "../../../components/Button";
 import { PasswordInput } from "../../../components/PasswordInput";
+import { loginUser } from '../authService';
 
 export const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
   /**
    * Maneja el envío del formulario.
    * Por ahora, redirige directamente al control de acceso.
    */
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Simulación de validación
-    if (email === 'admi@gmail.com' && password === '1234') {
-      navigate('/admin/personal');
-    } else {
+
+    // Reseteamos errores previos y bloqueamos el botón
+    setError(null);
+    setIsLoading(true);
+
+    try {
+      // Hacemos la peticion al backend
+      await loginUser({ email, password });
+      // Si la línea anterior no lanzó error, significa que el login fue exitoso 
+      // y los tokens ya están guardados en localStorage.
+      // Redirigimos al usuario a su panel de control.
       navigate('/access-control');
+    } catch (err: any) {
+      // verificar si el error viene de un http 401 (sin autirozacion)
+      if (err.response && err.response.status === 401) {
+        setError("Correo o contraseña incorrectos. Verifique sus datos.");
+      } else {
+        setError("Error de conexión con el servidor. Intente más tarde.");
+      }
+    } finally {
+      // Pase lo que pase (éxito o error), liberamos el botón
+      setIsLoading(false);
     }
   };
 
@@ -87,12 +106,22 @@ export const Login = () => {
               onChange={(e) => setPassword(e.target.value)}
             />
 
+            {/*  Renderizado condicional del mensaje de error */}
+            {error && (
+              <div className="bg-red-50 border-l-4 border-red-500 p-3 rounded-md">
+                <p className="text-red-700 text-xs font-semibold">{error}</p>
+              </div>
+            )}
+
             {/* Botón de Entrada */}
             <div className="pt-2">
+              {/* Asumiendo que tu componente Button acepta una prop 'disabled', 
+                  si no, modifícalo para que la acepte. */}
               <Button 
-                label="Iniciar Sesión" 
+                label={isLoading ? "Verificando..." : "Iniciar Sesión"} 
                 type="submit" 
                 variant="primary" 
+                disabled={isLoading}
               />
             </div>
           </form>
