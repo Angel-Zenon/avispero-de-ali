@@ -18,4 +18,6 @@ urlpatterns = [
     path('api/users/', include('apps.users.urls')),
     # Endpoint para app de pays
     path('api/pays/', include('apps.pays.urls')),
+    # Endpoint para app de asistencias:
+    path('api/asistencias/', include('apps.asistencias.urls')),
 ]
