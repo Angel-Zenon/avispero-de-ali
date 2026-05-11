@@ -1,7 +1,7 @@
 import os
 from rest_framework import viewsets
 from .models import Usuario, Cliente, Empleado, Cargo
-from .serializers import UsuarioSerializer, ClienteSerializer, EmpleadoReadSerializer, EmpleadoWriteSerializer, CargoSerializer
+from .serializers import UsuarioSerializer, ClienteSerializer, EmpleadoReadSerializer, EmpleadoWriteSerializer, CargoSerializer, CustomTokenObtainPairSerializer
 from .permissions import IsAdministrador, IsRecepcionista
 # Modulos necesarios para validar la curp: 
 import requests
@@ -10,7 +10,10 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from .utils import obtener_fecha_nacimiento, validar_curp
+from rest_framework_simplejwt.views import TokenObtainPairView
 
+class CustomTokenObtainPairView(TokenObtainPairView):
+    serializer_class = CustomTokenObtainPairSerializer
 
 
 class CargoViewSet(viewsets.ModelViewSet):

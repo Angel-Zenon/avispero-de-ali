@@ -1,5 +1,14 @@
 from rest_framework import serializers
 from .models import Usuario, Empleado, Cliente, Cargo
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        # se agrega el atributo is_staff para que el front sepa si es admin o no
+        token['is_staff'] = user.is_staff
+        return token
 
 class CargoSerializer(serializers.ModelSerializer) :
     
