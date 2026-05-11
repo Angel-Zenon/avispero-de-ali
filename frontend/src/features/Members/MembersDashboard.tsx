@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import type {  Cliente } from './membersService';
+import  {  getClientes } from './membersService';
 
 type MemberStatus = 'Activo' | 'Inactivo' | 'Por Vencer';
 type PlanType = 'Todos' | 'Básico' | 'Premium' | 'VIP';
 type StatusFilterType = 'Todos' | MemberStatus;
+
 
 interface Member {
   id: string;
@@ -14,13 +17,6 @@ interface Member {
   cumplimiento: number;
 }
 
-const MOCK_MEMBERS: Member[] = [
-  { id: '992810', name: 'Irving Pérez', status: 'Activo', plan: 'Premium', antiguedad: '18 meses', cumplimiento: 95 },
-  { id: '112231', name: 'Maria Gonzalez', status: 'Por Vencer', plan: 'Básico', antiguedad: '5 meses', cumplimiento: 60 },
-  { id: '445562', name: 'Juan Camaney', status: 'Inactivo', plan: 'VIP', antiguedad: '24 meses', cumplimiento: 10 },
-  { id: '778893', name: 'Ana Lopez', status: 'Activo', plan: 'Premium', antiguedad: '2 meses', cumplimiento: 100 },
-  { id: '889904', name: 'Carlos Slim', status: 'Activo', plan: 'VIP', antiguedad: '36 meses', cumplimiento: 80 },
-];
 const STATUS_OPTIONS = [
   { label: 'Todos los Estados', value: 'Todos' },
   { label: 'Activos', value: 'Activo' },
@@ -104,33 +100,55 @@ export const MembersDashboard = () => {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // 4. Sincronizar Filtros con la API (Simulado con useEffect)
+  // 4. Sincronizar Filtros con la API Real
   useEffect(() => {
-    setIsLoading(true);
-    // Simulación de latencia de red
-    const timer = setTimeout(() => {
-      let result = MOCK_MEMBERS;
+    const fetchClientes = async () => {
+      setIsLoading(true);
+      try {
+        // 1. Llamada real al backend a través del servicio
+        const datosReales = await getClientes();
 
-      if (debouncedSearchTerm) {
-        const lower = debouncedSearchTerm.toLowerCase();
-        result = result.filter(
-          m => m.name.toLowerCase().includes(lower) || m.id.toLowerCase().includes(lower)
-        );
+        // 2. MAPEO (El Adaptador): Convertimos el 'Cliente' de Django al 'Member' de React
+        let result: Member[] = datosReales.map((cliente: Cliente) => ({
+          id: cliente.codigo_cliente, // Usamos el código de 6 dígitos
+          name: `${cliente.nombres} ${cliente.apellido_paterno}`,
+          status: cliente.estatus ? 'Activo' : 'Inactivo', // Traducción de Booleano a String
+          
+          //  DATOS TEMPORALES 
+          // ! Estos se hardcodean por ahora hasta conectar el endpoint de Membresías/Asistencias
+          plan: 'Básico', 
+          antiguedad: 'Nuevo',
+          cumplimiento: 100 
+        }));
+
+        // 3. Filtrado Local (Client-Side Filtering)
+        if (debouncedSearchTerm) {
+          const lower = debouncedSearchTerm.toLowerCase();
+          result = result.filter(
+            m => m.name.toLowerCase().includes(lower) || m.id.toLowerCase().includes(lower)
+          );
+        }
+
+        if (statusFilter !== 'Todos') {
+          result = result.filter(m => m.status === statusFilter);
+        }
+
+        if (planFilter !== 'Todos') {
+          result = result.filter(m => m.plan === planFilter);
+        }
+
+        // 4. Actualizamos el estado visual
+        setMembers(result);
+        
+      } catch (error) {
+        console.error("Error al obtener los clientes de Django:", error);
+        // Opcional: Podrías manejar un estado de error aquí para mostrar un Toast o alerta
+      } finally {
+        setIsLoading(false);
       }
+    };
 
-      if (statusFilter !== 'Todos') {
-        result = result.filter(m => m.status === statusFilter);
-      }
-
-      if (planFilter !== 'Todos') {
-        result = result.filter(m => m.plan === planFilter);
-      }
-
-      setMembers(result);
-      setIsLoading(false);
-    }, 400);
-
-    return () => clearTimeout(timer);
+    fetchClientes();
   }, [debouncedSearchTerm, statusFilter, planFilter]);
 
   // Utilidad para color de estado
