@@ -12,11 +12,11 @@ import { MainLayout } from './components/MainLayout';
 import { PaymentsDashboard } from './features/Payments/PaymentsDashboard';
 import { StaffDashboard } from './features/Personal/StaffDashboard';
 import { StaffRegistration } from './features/Personal/StaffRegistration';
+import { ProtectedRoute } from './components/ProtectedRoute';
 
 const router = createBrowserRouter([
   {
     path: "/",
-    // Redirección inicial
     element: <Navigate to="/login" replace />,
   },
   {
@@ -24,56 +24,36 @@ const router = createBrowserRouter([
     element: <Login />,
   },
   {
-    path: "/admin",
-    element: <AdminLayout />,
+    // BLOQUE ADMINISTRATIVO (Blindaje Nivel 2)
+    element: <ProtectedRoute requireAdmin={true} />,
     children: [
       {
-        path: "personal",
-        element: <AdminStaffRegistration />
-      },
-      {
-        path: "gestor",
-        element: <AdminStaffManager />
+        path: "/admin",
+        element: <AdminLayout />,
+        children: [
+          { path: "personal", element: <AdminStaffRegistration /> },
+          { path: "gestor", element: <AdminStaffManager /> }
+        ]
       }
     ]
   },
   {
-    /**
-     * PATRÓN DE DISEÑO: Rutas Anidadas
-     * Todo lo que esté dentro de 'children' se renderizará 
-     * DENTRO del MainLayout (donde vive tu Sidebar).
-     */
-    element: <MainLayout />,
+    // BLOQUE OPERATIVO (Blindaje Nivel 1)
+    element: <ProtectedRoute />, 
     children: [
       {
-        path: "/access-control",
-        element: <AccessControl />,
-      },
-      {
-        path: "/members",
-        element: <MembersDashboard />,
-      },
-      {
-        path: "/registro",
-        element: <Registro />,
-      },
-      {
-        path: "/pagos",
-        element: <PaymentsDashboard />,
-      },
-      {
-        path: "/personal",
-        element: <StaffDashboard />,
-      },
-      {
-        path: "/personal/nuevo",
-        element: <StaffRegistration />,
-      },
-      {
-        path: "/recibo",
-        element: <Recibo />,
-      },
-      // Aquí puedes seguir agregando /payments, /settings, etc.
+        path: "/", // Envolvemos todo tu MainLayout
+        element: <MainLayout />,
+        children: [
+          { path: "access-control", element: <AccessControl /> },
+          { path: "members", element: <MembersDashboard /> },
+          { path: "registro", element: <Registro /> },
+          { path: "pagos", element: <PaymentsDashboard /> },
+          { path: "personal", element: <StaffDashboard /> },
+          { path: "personal/nuevo", element: <StaffRegistration /> },
+          { path: "recibo", element: <Recibo /> },
+        ]
+      }
     ]
   },
   {
@@ -81,7 +61,6 @@ const router = createBrowserRouter([
     element: <div className="p-10 text-center font-headline text-3xl">404 - Página no encontrada</div>,
   }
 ]);
-
 function App() {
   return (
     <div className="app-container min-h-screen bg-surface-lowest">

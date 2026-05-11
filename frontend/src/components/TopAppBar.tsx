@@ -78,41 +78,6 @@ export const TopAppBar = () => {
             </div>
           </div>
 
-          {/* Barra de Búsqueda Global */}
-          <div className="relative">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant/50">search</span>
-            <input 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onFocus={() => setIsSearchFocused(true)}
-              onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
-              className="pl-10 pr-4 py-2 bg-surface-container-low border-none rounded-full text-sm focus:ring-2 focus:ring-primary-container w-72 outline-none transition-all placeholder:text-on-surface-variant/40" 
-              placeholder="Buscar socio rápido..." 
-              type="text"
-            />
-            
-            {/* Resultados de Búsqueda Flotantes */}
-            {isSearchFocused && searchTerm && (
-              <div className="absolute top-full mt-2 left-0 w-full bg-white border border-outline-variant/10 rounded-2xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-2 z-50">
-                {mockSearchResults.length > 0 ? (
-                  mockSearchResults.map(res => (
-                    <button 
-                      key={res.id} 
-                      onClick={() => navigate('/members')}
-                      className="w-full text-left px-4 py-3 hover:bg-surface-container-low transition-colors flex flex-col border-b border-outline-variant/5 last:border-0"
-                    >
-                      <span className="text-sm font-bold text-on-surface">{res.name}</span>
-                      <span className="text-xs text-neutral-500 font-mono">#{res.id}</span>
-                    </button>
-                  ))
-                ) : (
-                  <div className="p-4 text-center text-sm text-neutral-500">
-                    No hay resultados
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
         </div>
 
         <div className="flex items-center space-x-6">

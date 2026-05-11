@@ -30,7 +30,10 @@ api.interceptors.response.use(
     async (error) => {
         const originalRequest = error.config;
 
-        if (error.response?.status === 401 && !originalRequest._retry) {
+        // Evitamos interceptar si la petición original era el login (para no intentar refrescar en un login fallido)
+        const isLoginRequest = originalRequest.url?.includes('/token/');
+
+        if (error.response?.status === 401 && !originalRequest._retry && !isLoginRequest) {
             originalRequest._retry = true;
 
             try {
@@ -54,7 +57,13 @@ api.interceptors.response.use(
                 // Si el refresh token también expiró, el usuario debe hacer login de nuevo
                 localStorage.removeItem('access_token');
                 localStorage.removeItem('refresh_token');
-                window.location.href = '/login'; // Forzamos redirección al login
+                
+                // Solo redirigimos si no estamos ya en la página de login
+                // Esto evita el problema de que el mensaje de error parpadee y la página se recargue
+                if (window.location.pathname !== '/login') {
+                    window.location.href = '/login'; // Forzamos redirección al login
+                }
+                
                 return Promise.reject(refreshError);
             }
         }
