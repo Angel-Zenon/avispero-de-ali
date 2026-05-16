@@ -13,6 +13,7 @@ import { PaymentsDashboard } from './features/Payments/PaymentsDashboard';
 import { StaffDashboard } from './features/Personal/StaffDashboard';
 import { StaffRegistration } from './features/Personal/StaffRegistration';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { AuthProvider } from './features/auth/AuthContext';
 
 const router = createBrowserRouter([
   {
@@ -63,9 +64,12 @@ const router = createBrowserRouter([
 ]);
 function App() {
   return (
-    <div className="app-container min-h-screen bg-surface-lowest">
-      <RouterProvider router={router} />
-    </div>
+      <AuthProvider>
+        <div className="app-container min-h-screen bg-surface-lowest">
+          <RouterProvider router={router} />
+        </div>
+      </AuthProvider>
+    
   );
 }
 
