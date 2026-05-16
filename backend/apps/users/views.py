@@ -3,6 +3,7 @@ from rest_framework import viewsets
 from .models import Usuario, Cliente, Empleado, Cargo
 from .serializers import UsuarioSerializer, ClienteSerializer, EmpleadoReadSerializer, EmpleadoWriteSerializer, CargoSerializer, CustomTokenObtainPairSerializer
 from .permissions import IsAdministrador, IsRecepcionista
+from rest_framework.decorators import action
 # Modulos necesarios para validar la curp: 
 import requests
 from rest_framework.views import APIView
@@ -26,6 +27,12 @@ class UsuarioViewSet(viewsets.ModelViewSet) :
     queryset = Usuario.objects.all()
     serializer_class = UsuarioSerializer
     permission_classes = [IsAdministrador]
+    
+    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated])
+    def me(self, request) :
+        serializer = self.get_serializer(request.user)
+        return Response(serializer.data)
+    
 
 class ClienteViewSet(viewsets.ModelViewSet):
     queryset = Cliente.objects.all() 
