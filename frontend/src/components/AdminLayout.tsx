@@ -70,7 +70,9 @@ export const AdminLayout = () => {
               <span className="material-symbols-outlined text-neutral-500 group-hover:text-primary transition-colors cursor-pointer">notifications</span>
               <span className="absolute -top-1 -right-1 w-2 h-2 bg-error rounded-full"></span>
             </div>
-            <span className="material-symbols-outlined text-neutral-500 hover:text-primary transition-colors cursor-pointer">settings</span>
+            <Link to="/admin/settings" className="flex items-center">
+              <span className="material-symbols-outlined text-neutral-500 hover:text-primary transition-colors cursor-pointer">settings</span>
+            </Link>
             <img 
               alt="Administrator Avatar" 
               className="w-10 h-10 rounded-full object-cover border-2 border-primary-container shadow-sm" 

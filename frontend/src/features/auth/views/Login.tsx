@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Button } from "../../../components/Button";
 import { PasswordInput } from "../../../components/PasswordInput";
 import { loginUser } from '../authService';
@@ -25,10 +25,20 @@ export const Login = () => {
     try {
       // Hacemos la peticion al backend
       await loginUser({ email, password });
-      // Si la línea anterior no lanzó error, significa que el login fue exitoso 
-      // y los tokens ya están guardados en localStorage.
-      // Redirigimos al usuario a su panel de control.
-      navigate('/access-control');
+      
+      // Obtenemos el token guardado para decidir a dónde enviarlo
+      const token = localStorage.getItem('access_token');
+      if (token) {
+        // Hacemos un decode básico sin librería (solo payload)
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        if (payload.is_staff) {
+          navigate('/admin/gestor');
+        } else {
+          navigate('/access-control');
+        }
+      } else {
+        navigate('/access-control');
+      }
     } catch (err: any) {
       // verificar si el error viene de un http 401 (sin autirozacion)
       if (err.response && err.response.status === 401) {
@@ -128,12 +138,12 @@ export const Login = () => {
 
           {/* Soporte de cuenta */}
           <div className="mt-8 pt-6 border-t border-gray-50 flex justify-center">
-            <a 
-              href="#" 
+            <Link 
+              to="/password-recovery" 
               className="text-primary-dim font-bold text-xs hover:text-primary transition-all underline decoration-primary-container/40 underline-offset-4"
             >
               ¿Olvidaste tu contraseña?
-            </a>
+            </Link>
           </div>
         </div>
 

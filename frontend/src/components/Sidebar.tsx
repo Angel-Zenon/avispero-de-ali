@@ -47,7 +47,7 @@ export const Sidebar = () => {
           to="/personal"
           active={location.pathname.startsWith('/personal')}
         />
-        <SidebarLink icon="settings" label="Configuración" to="/settings" />
+        <SidebarLink icon="settings" label="Configuración" to="/settings" active={location.pathname === '/settings'} />
       </nav>
 
       <div className="mt-auto">
