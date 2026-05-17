@@ -1,63 +1,35 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../features/auth/AuthContext';
 
 export const TopAppBar = () => {
   const navigate = useNavigate();
+  const { user, isLoading, logout } = useAuth();
   
   // Estados para Menús
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   
-  // Estado para Búsqueda
-  const [searchTerm, setSearchTerm] = useState('');
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
-
-  // Referencias para Click Outside
+  // Referencias para Click Outside (Definidas para tu uso futuro)
   const profileRef = useRef<HTMLDivElement>(null);
-  const notifRef = useRef<HTMLDivElement>(null);
 
-  // Cerrar menús al dar click afuera
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
-        setIsProfileOpen(false);
-      }
-      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
-        setIsNotificationsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  // Simulación de Notificaciones
-  const [notifications, setNotifications] = useState([
-    { id: 1, type: 'warning', title: 'Membresía por vencer', message: 'Socio #992810 vence en 3 días.', time: 'Hace 5 min', isRead: false },
-    { id: 2, type: 'error', title: 'Stock Bajo', message: 'Quedan 5 botellas de Agua 1L.', time: 'Hace 1 hora', isRead: false },
-    { id: 3, type: 'info', title: 'Reporte de Falla', message: 'Caminadora 3 reparada.', time: 'Hace 2 horas', isRead: false },
-  ]);
-
-  const unreadCount = notifications.filter(n => !n.isRead).length;
-
-  const markAsRead = (id: number) => {
-    setNotifications(notifications.map(n => n.id === id ? { ...n, isRead: true } : n));
-  };
-
-  const markAllAsRead = () => {
-    setNotifications(notifications.map(n => ({ ...n, isRead: true })));
-  };
-
-  // Simulación de Búsqueda
-  const mockSearchResults = [
-    { id: '992810', name: 'Irving Pérez' },
-    { id: '112231', name: 'Maria Gonzalez' },
-  ].filter(user => user.name.toLowerCase().includes(searchTerm.toLowerCase()) || user.id.includes(searchTerm));
+  if (isLoading) return <div>Cargando...</div>;
 
   const handleLogout = () => {
-    // Aquí se limpiaría el token en un futuro
-    navigate('/login');
+    // ejecutamos el log out para eliminar cualquier residuo
+    logout(); 
+    navigate('/login'); 
   };
+
+  //  VARIABLES 
+  const nombreCompleto = user ? `${user.first_name} ${user.last_name}` : 'Invitado';
+  const rolTexto = user?.is_staff ? 'Administrador' : 'Recepcionista';
+  const correo = user?.email || 'Sin correo asignado';
+  
+  // Generamos el avatar dinámicamente basado en el nombre real
+  const avatarUrl = user 
+    ? `https://ui-avatars.com/api/?name=${encodeURIComponent(user.first_name + ' ' + user.last_name)}&background=ffd709&color=453900&bold=true`
+    : `https://ui-avatars.com/api/?name=Inv&background=cccccc&color=ffffff&bold=true`;
 
   return (
     <>
@@ -77,71 +49,11 @@ export const TopAppBar = () => {
               </div>
             </div>
           </div>
-
         </div>
 
         <div className="flex items-center space-x-6">
           {/* Acciones Rápidas */}
           <div className="flex items-center space-x-2">
-            
-            {/* Notificaciones */}
-            <div className="relative" ref={notifRef}>
-              <button 
-                onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-                className={`material-symbols-outlined text-on-surface-variant p-2 rounded-xl transition-all relative ${isNotificationsOpen ? 'bg-surface-container-high' : 'hover:bg-surface-container-high'}`}
-              >
-                notifications
-                {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
-                )}
-              </button>
-
-              {/* Dropdown Notificaciones */}
-              {isNotificationsOpen && (
-                <div className="absolute top-full mt-2 right-0 w-80 bg-white border border-outline-variant/10 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2">
-                  <div className="p-4 border-b border-outline-variant/10 flex justify-between items-center bg-surface-lowest">
-                    <span className="font-bold text-sm uppercase tracking-widest text-on-surface">Notificaciones</span>
-                    {unreadCount > 0 && (
-                      <button onClick={markAllAsRead} className="text-xs text-primary font-bold hover:underline">
-                        Marcar todas leídas
-                      </button>
-                    )}
-                  </div>
-                  <div className="max-h-80 overflow-y-auto">
-                    {notifications.length === 0 || unreadCount === 0 ? (
-                      <div className="p-6 text-center text-sm text-neutral-500 flex flex-col items-center">
-                         <span className="material-symbols-outlined text-4xl mb-2 opacity-50">notifications_paused</span>
-                         No tienes notificaciones nuevas.
-                      </div>
-                    ) : (
-                      notifications.filter(n => !n.isRead).map(notif => (
-                        <div 
-                          key={notif.id} 
-                          onClick={() => markAsRead(notif.id)}
-                          className="p-4 border-b border-outline-variant/5 last:border-0 hover:bg-surface-container-low transition-colors cursor-pointer flex gap-3 items-start"
-                        >
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-                            notif.type === 'warning' ? 'bg-yellow-100 text-yellow-600' :
-                            notif.type === 'error' ? 'bg-red-100 text-red-600' :
-                            'bg-blue-100 text-blue-600'
-                          }`}>
-                            <span className="material-symbols-outlined text-[16px]">
-                              {notif.type === 'warning' ? 'warning' : notif.type === 'error' ? 'inventory_2' : 'info'}
-                            </span>
-                          </div>
-                          <div>
-                            <p className="text-sm font-bold text-on-surface leading-tight">{notif.title}</p>
-                            <p className="text-xs text-on-surface-variant mt-0.5">{notif.message}</p>
-                            <p className="text-[10px] text-neutral-400 mt-1 font-medium">{notif.time}</p>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
             {/* Ayuda */}
             <button 
               onClick={() => setIsHelpOpen(true)}
@@ -154,18 +66,21 @@ export const TopAppBar = () => {
           {/* Perfil del Staff */}
           <div className="flex items-center space-x-3 border-l pl-6 border-outline-variant/20 relative" ref={profileRef}>
             <div className="text-right hidden sm:block">
-              <p className="text-xs font-black text-on-surface uppercase">Irving José</p>
+              {/* Inyección Dinámica del Nombre */}
+              <p className="text-xs font-black text-on-surface uppercase">{nombreCompleto}</p>
+              {/* Inyección Dinámica del Rol */}
               <p className="text-[10px] text-primary font-bold uppercase tracking-tighter bg-primary-container/30 px-2 py-0.5 rounded-md text-center">
-                Administrador
+                {rolTexto}
               </p>
             </div>
+            
             <button 
               onClick={() => setIsProfileOpen(!isProfileOpen)}
               className={`w-10 h-10 rounded-full overflow-hidden border-2 shadow-sm transition-transform ${isProfileOpen ? 'scale-105 border-primary' : 'border-primary-container hover:scale-105'}`}
             >
               <img 
-                alt="Profile" 
-                src="https://ui-avatars.com/api/?name=Irving+Jose&background=ffd709&color=453900&bold=true" 
+                alt="Profile Avatar" 
+                src={avatarUrl} 
               />
             </button>
 
@@ -173,8 +88,9 @@ export const TopAppBar = () => {
             {isProfileOpen && (
               <div className="absolute top-full mt-4 right-0 w-64 bg-white border border-outline-variant/10 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2">
                 <div className="p-4 border-b border-outline-variant/10 bg-surface-lowest">
-                  <p className="text-sm font-bold text-on-surface">Irving José</p>
-                  <p className="text-xs text-neutral-500">irving@ironcore.com</p>
+                  {/* Datos en el Dropdown */}
+                  <p className="text-sm font-bold text-on-surface">{nombreCompleto}</p>
+                  <p className="text-xs text-neutral-500">{correo}</p>
                 </div>
                 <div className="p-2 flex flex-col">
                   <button className="flex items-center space-x-3 px-3 py-2 rounded-lg hover:bg-surface-container-low transition-colors text-sm font-medium text-on-surface text-left">
@@ -201,16 +117,14 @@ export const TopAppBar = () => {
         </div>
       </header>
 
-      {/* Panel Lateral (Drawer) de Ayuda */}
+      {/* Panel Lateral (Drawer) de Ayuda - Permanece intacto */}
       {isHelpOpen && (
         <>
-          {/* Overlay Oscuro */}
           <div 
             className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 animate-in fade-in"
             onClick={() => setIsHelpOpen(false)}
           ></div>
           
-          {/* Drawer Side Panel */}
           <div className="fixed top-0 right-0 h-full w-80 bg-white shadow-2xl z-50 flex flex-col animate-in slide-in-from-right duration-300">
             <div className="p-6 border-b border-outline-variant/10 flex justify-between items-center bg-surface-lowest">
               <h2 className="font-headline font-black text-xl text-on-surface flex items-center gap-2">
@@ -226,8 +140,6 @@ export const TopAppBar = () => {
             </div>
 
             <div className="flex-1 overflow-y-auto p-6 space-y-8">
-              
-              {/* Sección: Guías Rápidas */}
               <section>
                 <h3 className="text-xs font-black tracking-widest uppercase text-neutral-400 mb-4">Guías Rápidas</h3>
                 <div className="space-y-3">
@@ -246,7 +158,6 @@ export const TopAppBar = () => {
                 </div>
               </section>
 
-              {/* Sección: Documentación */}
               <section>
                 <h3 className="text-xs font-black tracking-widest uppercase text-neutral-400 mb-4">Documentación Oficial</h3>
                 <button className="w-full bg-surface-container-low text-on-surface px-4 py-4 rounded-xl font-bold text-sm tracking-wide shadow-sm hover:scale-[1.02] transition-all flex items-center justify-center gap-2 border border-outline-variant/10">
@@ -256,18 +167,16 @@ export const TopAppBar = () => {
               </section>
             </div>
 
-            {/* Créditos y Versión Footer */}
             <div className="p-6 border-t border-outline-variant/10 bg-surface-lowest text-center">
-               <div className="w-12 h-12 mx-auto bg-primary/10 text-primary rounded-xl flex items-center justify-center mb-3">
-                 <span className="material-symbols-outlined text-2xl">fitness_center</span>
-               </div>
-               <p className="font-headline font-black text-on-surface text-lg leading-none">Avispero OS</p>
-               <p className="text-xs font-bold text-primary tracking-widest uppercase mt-1 mb-4">Versión 1.0.0-beta</p>
-               
-               <p className="text-xs text-neutral-500 font-medium leading-relaxed">
-                 Desarrollado con ♥ por:<br/>
-                 <strong className="text-on-surface">Equipo Avispero</strong>
-               </p>
+                <div className="w-12 h-12 mx-auto bg-primary/10 text-primary rounded-xl flex items-center justify-center mb-3">
+                  <span className="material-symbols-outlined text-2xl">fitness_center</span>
+                </div>
+                <p className="font-headline font-black text-on-surface text-lg leading-none">Avispero OS</p>
+                <p className="text-xs font-bold text-primary tracking-widest uppercase mt-1 mb-4">Versión 1.0.0-beta</p>
+                <p className="text-xs text-neutral-500 font-medium leading-relaxed">
+                  Desarrollado con ♥ por:<br/>
+                  <strong className="text-on-surface">Equipo Avispero</strong>
+                </p>
             </div>
           </div>
         </>

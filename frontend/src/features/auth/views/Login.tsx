@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from "../../../components/Button";
 import { PasswordInput } from "../../../components/PasswordInput";
 import { loginUser } from '../authService';
+import { useAuth } from '../AuthContext';
 
 export const Login = () => {
   const [email, setEmail] = useState("");
@@ -10,7 +11,7 @@ export const Login = () => {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
-
+  const { refreshUser } = useAuth();
   /**
    * Maneja el envío del formulario.
    * Por ahora, redirige directamente al control de acceso.
@@ -25,6 +26,9 @@ export const Login = () => {
     try {
       // Hacemos la peticion al backend
       await loginUser({ email, password });
+
+      await refreshUser();
+
       // Si la línea anterior no lanzó error, significa que el login fue exitoso 
       // y los tokens ya están guardados en localStorage.
       // Redirigimos al usuario a su panel de control.
