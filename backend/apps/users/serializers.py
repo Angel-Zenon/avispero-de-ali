@@ -19,7 +19,7 @@ class CargoSerializer(serializers.ModelSerializer) :
 class UsuarioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
-        fields = ['id', 'first_name', 'last_name', 'email', 'password', 'curp', 'telefono', 'fotografia', 'huella_digital']
+        fields = ['id', 'first_name', 'last_name', 'email', 'password', 'curp', 'telefono', 'fotografia', 'huella_digital', 'is_staff']
         # La contraseña entra, pero nunca sale.
         extra_kwargs = {
             'password': {'write_only': True}
