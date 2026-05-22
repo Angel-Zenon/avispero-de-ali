@@ -27,7 +27,7 @@ export const Registro = () => {
 
     if (!formData.curp.trim()) newErrors.curp = "El CURP es requerido";
     else if (formData.curp.length < 18) newErrors.curp = "El CURP debe tener 18 caracteres";
-    
+
     if (!formData.nombre.trim()) newErrors.nombre = "El nombre es requerido";
     else if (!textRegex.test(formData.nombre)) newErrors.nombre = "Solo se permiten letras";
 
@@ -59,9 +59,27 @@ export const Registro = () => {
       ...formData,
       [e.target.name]: e.target.value
     });
-    
+
     if (errors[e.target.name]) {
       setErrors({ ...errors, [e.target.name]: '' });
+    }
+  };
+
+  const handleCurpFill = () => {
+    if (formData.curp.length >= 10) {
+      const yearStr = formData.curp.substring(4, 6);
+      const monthStr = formData.curp.substring(6, 8);
+      const dayStr = formData.curp.substring(8, 10);
+
+      const yearInt = parseInt(yearStr, 10);
+      const fullYear = yearInt > 30 ? `19${yearStr}` : `20${yearStr}`;
+
+      setFormData(prev => ({
+        ...prev,
+        fechaNacimiento: `${fullYear}-${monthStr}-${dayStr}`
+      }));
+    } else {
+      setErrors(prev => ({ ...prev, curp: "Ingrese al menos 10 caracteres del CURP" }));
     }
   };
 
@@ -100,17 +118,27 @@ export const Registro = () => {
               <form className="space-y-6" onSubmit={handleRegister}>
 
                 {/* Campo CURP */}
-                <div className="mb-4">
-                  <InputField
-                    label="CURP *"
-                    name="curp"
-                    icon="badge"
-                    placeholder="AAAA000000XXXXXX00"
-                    maxLength={18}
-                    value={formData.curp}
-                    onChange={handleChange}
-                    error={errors.curp}
-                  />
+                <div className="mb-4 flex items-start gap-4">
+                  <div className="flex-1">
+                    <InputField
+                      label="CURP *"
+                      name="curp"
+                      icon="badge"
+                      placeholder="AAAA000000XXXXXX00"
+                      maxLength={18}
+                      value={formData.curp}
+                      onChange={handleChange}
+                      error={errors.curp}
+                    />
+                  </div>
+                  <div className="mt-6 w-40">
+                    <Button
+                      label="Aceptar"
+                      type="button"
+                      variant="primary"
+                      onClick={handleCurpFill}
+                    />
+                  </div>
                 </div>
 
                 {/* Fila dividida para Nombres */}
@@ -179,8 +207,8 @@ export const Registro = () => {
 
                 {/* Botones de acción */}
                 <div className="pt-8 flex items-center justify-between mt-4 border-t border-gray-50">
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     onClick={() => navigate(-1)}
                     className="text-gray-500 font-bold hover:text-gray-800 transition-colors"
                   >

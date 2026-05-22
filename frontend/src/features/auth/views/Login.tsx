@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Button } from "../../../components/Button";
 import { PasswordInput } from "../../../components/PasswordInput";
 import { loginUser } from '../authService';
@@ -132,12 +132,12 @@ export const Login = () => {
 
           {/* Soporte de cuenta */}
           <div className="mt-8 pt-6 border-t border-gray-50 flex justify-center">
-            <a 
-              href="#" 
+            <Link 
+              to="/password-recovery" 
               className="text-primary-dim font-bold text-xs hover:text-primary transition-all underline decoration-primary-container/40 underline-offset-4"
             >
               ¿Olvidaste tu contraseña?
-            </a>
+            </Link>
           </div>
         </div>
 

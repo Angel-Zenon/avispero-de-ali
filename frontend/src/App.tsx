@@ -1,5 +1,6 @@
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import { Login } from './features/auth/views/Login';
+import { PasswordRecovery } from './features/auth/views/PasswordRecovery';
 import { AccessControl } from './features/Access/AccessControl';
 import { MembersDashboard } from './features/Members/MembersDashboard';
 import { Registro } from './features/Members/Registro';
@@ -12,6 +13,7 @@ import { MainLayout } from './components/MainLayout';
 import { PaymentsDashboard } from './features/Payments/PaymentsDashboard';
 import { StaffDashboard } from './features/Personal/StaffDashboard';
 import { StaffRegistration } from './features/Personal/StaffRegistration';
+import { Settings } from './features/Settings/Settings';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './features/auth/AuthContext';
 
@@ -25,6 +27,10 @@ const router = createBrowserRouter([
     element: <Login />,
   },
   {
+    path: "/password-recovery",
+    element: <PasswordRecovery />,
+  },
+  {
     // BLOQUE ADMINISTRATIVO (Blindaje Nivel 2)
     element: <ProtectedRoute requireAdmin={true} />,
     children: [
@@ -33,7 +39,8 @@ const router = createBrowserRouter([
         element: <AdminLayout />,
         children: [
           { path: "personal", element: <AdminStaffRegistration /> },
-          { path: "gestor", element: <AdminStaffManager /> }
+          { path: "gestor", element: <AdminStaffManager /> },
+          { path: "settings", element: <Settings /> }
         ]
       }
     ]
@@ -53,6 +60,7 @@ const router = createBrowserRouter([
           { path: "personal", element: <StaffDashboard /> },
           { path: "personal/nuevo", element: <StaffRegistration /> },
           { path: "recibo", element: <Recibo /> },
+          { path: "settings", element: <Settings /> },
         ]
       }
     ]
