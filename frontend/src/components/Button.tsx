@@ -13,7 +13,7 @@ export const Button = ({
   onClick, 
   type = "button", 
   variant = "primary",
-  disabled = false 
+  disabled
 }: ButtonProps) => {
   
   // 1. Estilos base: Eliminamos el azul y usamos la identidad del Avispero
