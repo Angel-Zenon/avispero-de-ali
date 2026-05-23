@@ -47,7 +47,7 @@ const router = createBrowserRouter([
   },
   {
     
-    element: <ProtectedRoute  allowedRoles={['operativo']}/>, // permisos para recepcionista
+    element: <ProtectedRoute  allowedRoles={['operativo', 'supervisor']}/>, // permisos para recepcionista y supervisor
     children: [
       {
         path: "/", 
