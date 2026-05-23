@@ -4,15 +4,15 @@ import { jwtDecode } from 'jwt-decode';
 
 interface DecodedToken {
     user_id: number;
-    is_staff: boolean;
+    rol :  string;
     exp: number;
 }
 
 interface ProtectedRouteProps {
-    requireAdmin?: boolean; // Bandera para saber si la ruta es exclusiva de administrador
+  allowedRoles?: string[]; //arreglo de roles permitidos (['supervisor', 'ejecutivo'])
 }
 
-export const ProtectedRoute = ({ requireAdmin = false }: ProtectedRouteProps) => {
+export const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
   const token = localStorage.getItem('access_token');
 
   if (!token) { // si no hay token nos regresa al login
@@ -31,8 +31,8 @@ export const ProtectedRoute = ({ requireAdmin = false }: ProtectedRouteProps) =>
     }
 
 
-    // Si la ruta pide ser admin y el usuario NO es staff, lo mandamos al área común
-    if (requireAdmin && !decoded.is_staff) {
+    // Si la ruta es específica para ciertos roles y el del usuario no coincide con esos roles 
+    if (allowedRoles && !allowedRoles.includes(decoded.rol)) {
       return <Navigate to="/access-control" replace />;
     }
 

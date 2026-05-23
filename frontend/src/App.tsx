@@ -31,8 +31,8 @@ const router = createBrowserRouter([
     element: <PasswordRecovery />,
   },
   {
-    // BLOQUE ADMINISTRATIVO (Blindaje Nivel 2)
-    element: <ProtectedRoute requireAdmin={true} />,
+    
+    element: <ProtectedRoute allowedRoles={['supervisor']} />, // permisos para el supervisor
     children: [
       {
         path: "/admin",
@@ -46,11 +46,11 @@ const router = createBrowserRouter([
     ]
   },
   {
-    // BLOQUE OPERATIVO (Blindaje Nivel 1)
-    element: <ProtectedRoute />, 
+    
+    element: <ProtectedRoute  allowedRoles={['operativo']}/>, // permisos para recepcionista
     children: [
       {
-        path: "/", // Envolvemos todo tu MainLayout
+        path: "/", 
         element: <MainLayout />,
         children: [
           { path: "access-control", element: <AccessControl /> },
