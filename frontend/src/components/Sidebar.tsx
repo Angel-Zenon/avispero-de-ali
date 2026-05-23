@@ -1,7 +1,32 @@
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../features/auth/AuthContext';
+import { jwtDecode } from 'jwt-decode';
+
+interface DecodedToken {
+  user_id: number;
+  rol: string;
+  exp: number;
+}
 
 export const Sidebar = () => {
   const location = useLocation(); // Esto detecta en qué página estás automáticamente
+  const { user } = useAuth();
+
+  const token = localStorage.getItem('access_token');
+  let role = '';
+  if (token) {
+    try {
+      const decoded = jwtDecode<DecodedToken>(token);
+      role = decoded.rol.toLowerCase();
+    } catch (e) {
+      console.error("Error decoding token in Sidebar", e);
+    }
+  }
+
+  // Fallback a is_staff si no hay rol en el token
+  if (!role && user) {
+    role = user.is_staff ? 'supervisor' : 'operativo';
+  }
 
   return (
     <aside className="bg-surface dark:bg-neutral-950 h-screen w-64 fixed left-0 top-0 border-r border-outline-variant/10 flex flex-col p-6 space-y-4 z-50">
@@ -16,38 +41,63 @@ export const Sidebar = () => {
       </div>
 
       <nav className="space-y-1 flex-1">
-        {/* Usamos el path exacto que definiste en App.tsx */}
-        <SidebarLink 
-          icon="login" 
-          label="Check-in" 
-          to="/access-control" 
-          active={location.pathname === '/access-control'} 
-        />
-        <SidebarLink 
-          icon="group" 
-          label="Miembros" 
-          to="/members" 
-          active={location.pathname === '/members'} 
-        />
-        <SidebarLink 
-          icon="person_add"
-          label="Registrar"
-          to="/registro"
-          active={location.pathname==='/registro'}
-        />
-        <SidebarLink 
-          icon="payments"
-          label="Pagos"
-          to="/pagos"
-          active={location.pathname==='/pagos'}
-        />
-        <SidebarLink 
-          icon="badge"
-          label="Personal"
-          to="/personal"
-          active={location.pathname.startsWith('/personal')}
-        />
-        <SidebarLink icon="settings" label="Configuración" to="/settings" active={location.pathname === '/settings'} />
+        {role === 'operativo' && (
+          <>
+            <SidebarLink 
+              icon="login" 
+              label="Check-in" 
+              to="/access-control" 
+              active={location.pathname === '/access-control'} 
+            />
+            <SidebarLink 
+              icon="group" 
+              label="Miembros" 
+              to="/members" 
+              active={location.pathname === '/members'} 
+            />
+            <SidebarLink 
+              icon="person_add"
+              label="Registrar"
+              to="/registro"
+              active={location.pathname === '/registro'}
+            />
+            <SidebarLink 
+              icon="payments"
+              label="Pagos"
+              to="/pagos"
+              active={location.pathname === '/pagos'}
+            />
+          </>
+        )}
+
+        {role === 'supervisor' && (
+          <>
+            <SidebarLink 
+              icon="group" 
+              label="Miembros" 
+              to="/members" 
+              active={location.pathname === '/members'} 
+            />
+            <SidebarLink 
+              icon="payments"
+              label="Pagos"
+              to="/pagos"
+              active={location.pathname === '/pagos'}
+            />
+            <SidebarLink 
+              icon="badge"
+              label="Personal"
+              to="/personal"
+              active={location.pathname.startsWith('/personal')}
+            />
+            <SidebarLink 
+              icon="settings" 
+              label="Configuración" 
+              to="/settings" 
+              active={location.pathname === '/settings'} 
+            />
+          </>
+        )}
       </nav>
 
       <div className="mt-auto">
