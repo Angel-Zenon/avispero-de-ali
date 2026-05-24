@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 type Role = 'Entrenador' | 'Staff Gym';
 
@@ -18,6 +19,7 @@ const initialEmployees: Employee[] = [
 ];
 
 export const AdminStaffManager = () => {
+  const navigate = useNavigate();
   const [employees, setEmployees] = useState<Employee[]>(initialEmployees);
   const [filter, setFilter] = useState<'Todos' | 'Entrenador' | 'Staff Gym'>('Todos');
 
@@ -67,9 +69,12 @@ export const AdminStaffManager = () => {
             placeholder="Buscar empleado por nombre o rol..." 
             className="bg-surface-container-low px-6 py-3 rounded-full text-sm w-96 outline-none focus:ring-2 ring-primary/20"
            />
-           <button className="text-primary font-bold text-sm flex items-center space-x-2">
-             <span className="material-symbols-outlined text-sm">filter_list</span>
-             <span>Filtros Avanzados</span>
+           <button
+             onClick={() => navigate('/admin/personal')}
+             className="bg-primary text-on-primary px-8 py-4 rounded-2xl font-black text-xs tracking-widest uppercase shadow-lg hover:scale-105 transition-all flex items-center space-x-3"
+           >
+             <span className="material-symbols-outlined">person_add</span>
+             <span>Agregar Empleado</span>
            </button>
         </div>
         

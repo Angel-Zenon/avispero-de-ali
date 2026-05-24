@@ -1,26 +1,27 @@
 import { useState } from 'react';
+import { CargoSelectField } from '../../components/CargoSelectField';
 
 export const AdminStaffRegistration = () => {
-  const [roleType, setRoleType] = useState<'staff' | 'entrenador'>('staff');
+  const [formData, setFormData] = useState({
+    curp: '',
+    nombre: '',
+    fechaNacimiento: '',
+    email: '',
+    telefono: '',
+    cargo: ''
+  });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
+  };
 
   return (
     <div className="max-w-3xl mx-auto p-12">
       {/* Header Section */}
       <div className="mb-12 text-center">
-        <div className="inline-flex bg-surface-container rounded-xl p-1 shadow-sm mb-8">
-          <button 
-            onClick={() => setRoleType('staff')}
-            className={`px-8 py-2 rounded-lg transition-all ${roleType === 'staff' ? 'bg-white text-on-surface font-bold shadow-sm' : 'text-on-surface-variant hover:text-on-surface font-medium'}`}
-          >
-            Trabajador de Gym
-          </button>
-          <button 
-            onClick={() => setRoleType('entrenador')}
-            className={`px-8 py-2 rounded-lg transition-all ${roleType === 'entrenador' ? 'bg-white text-on-surface font-bold shadow-sm' : 'text-on-surface-variant hover:text-on-surface font-medium'}`}
-          >
-            Entrenador
-          </button>
-        </div>
         <h2 className="text-4xl font-extrabold text-on-background tracking-tight mb-2 font-headline">Alta de Nuevo Personal</h2>
         <p className="text-on-surface-variant text-lg">Ingresa los datos para integrar un nuevo miembro al equipo.</p>
       </div>
@@ -32,6 +33,9 @@ export const AdminStaffRegistration = () => {
           <label className="block text-xs font-bold uppercase tracking-widest text-primary mb-4 font-body">Validación de Identidad</label>
           <div className="relative">
             <input 
+              name="curp"
+              value={formData.curp}
+              onChange={handleChange}
               className="w-full bg-surface-container-highest border-none outline-none rounded-xl py-5 px-6 text-xl font-semibold focus:ring-2 focus:ring-primary-container transition-all placeholder:text-outline-variant" 
               placeholder="Ingresar CURP" 
               type="text" 
@@ -49,6 +53,9 @@ export const AdminStaffRegistration = () => {
             <div className="space-y-2 flex flex-col">
               <label className="text-sm font-semibold text-on-surface-variant ml-1">Nombre Completo</label>
               <input 
+                name="nombre"
+                value={formData.nombre}
+                onChange={handleChange}
                 className="w-full bg-surface-container border-none outline-none rounded-lg p-3 focus:ring-2 focus:ring-primary-container transition-all" 
                 placeholder="Ej. Juan Pérez" 
                 type="text" 
@@ -58,6 +65,9 @@ export const AdminStaffRegistration = () => {
             <div className="space-y-2 flex flex-col">
               <label className="text-sm font-semibold text-on-surface-variant ml-1">Fecha de Nacimiento</label>
               <input 
+                name="fechaNacimiento"
+                value={formData.fechaNacimiento}
+                onChange={handleChange}
                 className="w-full bg-surface-container border-none outline-none rounded-lg p-3 focus:ring-2 focus:ring-primary-container transition-all" 
                 type="date" 
               />
@@ -66,6 +76,9 @@ export const AdminStaffRegistration = () => {
             <div className="space-y-2 flex flex-col">
               <label className="text-sm font-semibold text-on-surface-variant ml-1">Correo Electrónico</label>
               <input 
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
                 className="w-full bg-surface-container border-none outline-none rounded-lg p-3 focus:ring-2 focus:ring-primary-container transition-all" 
                 placeholder="email@ejemplo.com" 
                 type="email" 
@@ -75,23 +88,24 @@ export const AdminStaffRegistration = () => {
             <div className="space-y-2 flex flex-col">
               <label className="text-sm font-semibold text-on-surface-variant ml-1">Teléfono de Contacto</label>
               <input 
+                name="telefono"
+                value={formData.telefono}
+                onChange={handleChange}
                 className="w-full bg-surface-container border-none outline-none rounded-lg p-3 focus:ring-2 focus:ring-primary-container transition-all" 
                 placeholder="55 1234 5678" 
                 type="tel" 
               />
             </div>
-            
-            {/* Campos extra para Entrenador */}
-            {roleType === 'entrenador' && (
-              <div className="space-y-2 flex flex-col col-span-2 mt-4 pt-6 border-t border-surface-container-high">
-                <label className="text-sm font-semibold text-on-surface-variant ml-1">Especialidad Principal</label>
-                <input 
-                  className="w-full bg-surface-container border-none outline-none rounded-lg p-3 focus:ring-2 focus:ring-primary-container transition-all" 
-                  placeholder="Ej. Levantamiento de Pesas, CrossFit, Yoga..." 
-                  type="text" 
-                />
-              </div>
-            )}
+
+            <div className="col-span-2 mt-4 pt-6 border-t border-surface-container-high">
+              <CargoSelectField 
+                label="Cargo / Rol *"
+                name="cargo"
+                icon="badge"
+                value={formData.cargo}
+                onChange={handleChange}
+              />
+            </div>
           </div>
           
           <div className="pt-6 border-t border-surface-container flex flex-col items-center">
@@ -99,7 +113,7 @@ export const AdminStaffRegistration = () => {
               <div className="flex items-center gap-2">
                 <span className="text-on-surface-variant">Rol:</span>
                 <span className="px-3 py-1 bg-tertiary-container text-on-tertiary-container text-xs font-black rounded-full uppercase tracking-wider">
-                  {roleType === 'staff' ? 'Staff Gym' : 'Entrenador'}
+                  {formData.cargo || 'No asignado'}
                 </span>
               </div>
               <div className="flex items-center gap-2">

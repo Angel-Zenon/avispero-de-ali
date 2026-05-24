@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { jwtDecode } from 'jwt-decode';
 import { Button } from "../../../components/Button";
 import { PasswordInput } from "../../../components/PasswordInput";
 import { loginUser } from '../authService';
@@ -25,14 +26,24 @@ export const Login = () => {
 
     try {
       // Hacemos la peticion al backend
-      await loginUser({ email, password });
+      const response = await loginUser({ email, password });
+      // obtenemos el rol de acuerdo a la decoficación de la petición
+      const decoded = jwtDecode<{ rol: string }>(response.access);
+      const userRol = decoded.rol.toLowerCase();
 
       await refreshUser();
 
-      // Si la línea anterior no lanzó error, significa que el login fue exitoso 
-      // y los tokens ya están guardados en localStorage.
-      // Redirigimos al usuario a su panel de control.
-      navigate('/access-control');
+
+      // dependiendo del rol lo dirijimos a cierta ruta
+      if (userRol === 'supervisor' ) {
+        navigate('/admin/gestor');
+      } else if (userRol === 'recepcionista' || userRol === 'operativo') {
+        navigate('/access-control');
+      } else if (userRol === 'ejecutivo') {
+        navigate('/access-control'); // todo implementar intefaces para ejecutivo
+      } else {
+        navigate('/access-control');
+      }
     } catch (err: any) {
       // verificar si el error viene de un http 401 (sin autirozacion)
       if (err.response && err.response.status === 401) {

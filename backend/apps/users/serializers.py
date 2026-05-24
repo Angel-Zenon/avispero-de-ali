@@ -3,11 +3,26 @@ from .models import Usuario, Empleado, Cliente, Cargo
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    """
+    USUARIOS:
+    Rol Ejecutivo (Gerente general / Dueño de gimnasio) 
+    Rol Supervisor (Administrador)
+    Rol Operativo (Recepcionista)
+    """
     @classmethod
-    def get_token(cls, user):
+    def get_token(cls, user): 
+        """Funcion para añadir a el token el cargo del usuario"""
         token = super().get_token(user)
-        # se agrega el atributo is_staff para que el front sepa si es admin o no
-        token['is_staff'] = user.is_staff
+        
+        nombre_cargo = "Invitado" 
+        if hasattr(user, 'empleado'):
+            empleado = user.empleado
+            if empleado.cargo:
+                nombre_cargo = empleado.cargo.nombre.lower().strip()
+        # agregamos el rol de la base de datos en el payload del JWT
+        token['rol'] = nombre_cargo
+        token['is_staff'] = user.is_staff 
+        
         return token
 
 class CargoSerializer(serializers.ModelSerializer) :

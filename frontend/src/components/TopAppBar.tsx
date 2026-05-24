@@ -23,7 +23,7 @@ export const TopAppBar = () => {
 
   //  VARIABLES 
   const nombreCompleto = user ? `${user.first_name} ${user.last_name}` : 'Invitado';
-  const rolTexto = user?.is_staff ? 'Administrador' : 'Recepcionista';
+  const rolTexto = user?.is_staff ? 'Administrador' : 'Recepcionista'; // todo actualzar segun la lista y el rol que tenga
   const correo = user?.email || 'Sin correo asignado';
   
   // Generamos el avatar dinámicamente basado en el nombre real

@@ -8,11 +8,13 @@ interface User {
   last_name: string;
   email: string;
   is_staff: boolean;
+  rol: string;
 }
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
+  cargos: any[];
   refreshUser: () => Promise<void>;
   logout: () => void; 
 }
@@ -22,6 +24,18 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [cargos, setCargos] = useState<any[]>(['Supervisor', 'Operativo', 'Entrenador']);
+
+  const loadCargos = async () => {
+    try {
+      const response = await api.get<string[]>('/users/cargos/');
+      if (response.data && Array.isArray(response.data)) {
+        setCargos(response.data);
+      }
+    } catch (error) {
+      console.warn("No se pudieron cargar los cargos del servidor, usando locales.", error);
+    }
+  };
 
   const refreshUser = async () => {
     const token = localStorage.getItem('access_token');
@@ -53,9 +67,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     refreshUser();
   }, []);
 
+  useEffect(() => {
+    if (user) {
+      loadCargos();
+    }
+  }, [user]);
+
   return (
     // Exponemos la función al resto de la app
-    <AuthContext.Provider value={{ user, isLoading, refreshUser, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, cargos, refreshUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

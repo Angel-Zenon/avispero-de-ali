@@ -29,10 +29,17 @@ class UsuarioViewSet(viewsets.ModelViewSet) :
     permission_classes = [IsAdministrador]
     
     @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated])
-    def me(self, request) :
-        serializer = self.get_serializer(request.user)
-        return Response(serializer.data)
-    
+    def me(self, request):
+        user = request.user
+        serializer = self.get_serializer(user)
+        datos_usuario = serializer.data
+        
+        nombre_cargo = "invitado"
+        if hasattr(user, 'empleado') and user.empleado.cargo:
+            nombre_cargo = user.empleado.cargo.nombre.lower().strip()
+            
+        datos_usuario['rol'] = nombre_cargo
+        return Response(datos_usuario)
 
 class ClienteViewSet(viewsets.ModelViewSet):
     queryset = Cliente.objects.all() 
