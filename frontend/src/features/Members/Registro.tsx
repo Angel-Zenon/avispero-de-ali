@@ -26,7 +26,7 @@ export const Registro = () => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!formData.curp.trim()) newErrors.curp = "El CURP es requerido";
-    else if (formData.curp.length < 18) newErrors.curp = "El CURP debe tener 18 caracteres";
+    else if (formData.curp.length !== 18) newErrors.curp = "El CURP debe tener exactamente 18 caracteres";
 
     if (!formData.nombre.trim()) newErrors.nombre = "El nombre es requerido";
     else if (!textRegex.test(formData.nombre)) newErrors.nombre = "Solo se permiten letras";
@@ -66,7 +66,7 @@ export const Registro = () => {
   };
 
   const handleCurpFill = () => {
-    if (formData.curp.length >= 10) {
+    if (formData.curp.length === 18) {
       const yearStr = formData.curp.substring(4, 6);
       const monthStr = formData.curp.substring(6, 8);
       const dayStr = formData.curp.substring(8, 10);
@@ -79,7 +79,7 @@ export const Registro = () => {
         fechaNacimiento: `${fullYear}-${monthStr}-${dayStr}`
       }));
     } else {
-      setErrors(prev => ({ ...prev, curp: "Ingrese al menos 10 caracteres del CURP" }));
+      setErrors(prev => ({ ...prev, curp: "El CURP debe tener exactamente 18 caracteres para autocompletar" }));
     }
   };
 
@@ -136,6 +136,7 @@ export const Registro = () => {
                       label="Aceptar"
                       type="button"
                       variant="primary"
+                      size="sm"
                       onClick={handleCurpFill}
                     />
                   </div>

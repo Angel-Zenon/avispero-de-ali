@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { CargoSelectField } from '../../components/CargoSelectField';
+import { InputField } from '../../components/InputField';
+import { Button } from '../../components/Button';
 
 export const AdminStaffRegistration = () => {
   const [formData, setFormData] = useState({
@@ -11,11 +13,52 @@ export const AdminStaffRegistration = () => {
     cargo: ''
   });
 
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
     });
+
+    if (errors[e.target.name]) {
+      setErrors({ ...errors, [e.target.name]: '' });
+    }
+  };
+
+  const handleCurpFill = () => {
+    if (formData.curp.length === 18) {
+      const yearStr = formData.curp.substring(4, 6);
+      const monthStr = formData.curp.substring(6, 8);
+      const dayStr = formData.curp.substring(8, 10);
+
+      const yearInt = parseInt(yearStr, 10);
+      const fullYear = yearInt > 30 ? `19${yearStr}` : `20${yearStr}`;
+
+      setFormData(prev => ({
+        ...prev,
+        fechaNacimiento: `${fullYear}-${monthStr}-${dayStr}`
+      }));
+      
+      if (errors.curp) {
+        setErrors(prev => ({ ...prev, curp: '' }));
+      }
+    } else {
+      setErrors(prev => ({ ...prev, curp: "El CURP debe tener exactamente 18 caracteres para autocompletar" }));
+    }
+  };
+
+  const handleRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.curp.trim()) {
+      setErrors(prev => ({ ...prev, curp: "El CURP es requerido" }));
+      return;
+    } else if (formData.curp.length !== 18) {
+      setErrors(prev => ({ ...prev, curp: "El CURP debe tener exactamente 18 caracteres" }));
+      return;
+    }
+
+    console.log("Registrando nuevo personal...", formData);
   };
 
   return (
@@ -27,19 +70,33 @@ export const AdminStaffRegistration = () => {
       </div>
 
       {/* Focused Form Section */}
-      <div className="space-y-8">
+      <form onSubmit={handleRegister} className="space-y-8">
         {/* CURP Primary Input */}
         <div className="bg-surface-container-lowest p-8 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-surface-container-high">
           <label className="block text-xs font-bold uppercase tracking-widest text-primary mb-4 font-body">Validación de Identidad</label>
-          <div className="relative">
-            <input 
-              name="curp"
-              value={formData.curp}
-              onChange={handleChange}
-              className="w-full bg-surface-container-highest border-none outline-none rounded-xl py-5 px-6 text-xl font-semibold focus:ring-2 focus:ring-primary-container transition-all placeholder:text-outline-variant" 
-              placeholder="Ingresar CURP" 
-              type="text" 
-            />
+          {/* Campo CURP */}
+          <div className="mb-4 flex items-start gap-4">
+            <div className="flex-1">
+              <InputField
+                label="CURP *"
+                name="curp"
+                icon="badge"
+                placeholder="AAAA000000XXXXXX00"
+                maxLength={18}
+                value={formData.curp}
+                onChange={handleChange}
+                error={errors.curp}
+              />
+            </div>
+            <div className="mt-6 w-40">
+              <Button
+                label="Aceptar"
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={handleCurpFill}
+              />
+            </div>
           </div>
         </div>
 
@@ -116,18 +173,15 @@ export const AdminStaffRegistration = () => {
                   {formData.cargo || 'No asignado'}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-on-surface-variant">Sucursal:</span>
-                <span className="font-bold">IronCore Central</span>
-              </div>
+              
             </div>
             
-            <button className="w-full max-w-md bg-gradient-to-br from-[#ffd709] to-[#efc900] text-on-primary-container font-black py-5 rounded-xl shadow-xl hover:shadow-2xl hover:-translate-y-1 active:scale-95 transition-all text-lg tracking-tight uppercase">
+            <button type="submit" className="w-full max-w-md bg-gradient-to-br from-[#ffd709] to-[#efc900] text-on-primary-container font-black py-5 rounded-xl shadow-xl hover:shadow-2xl hover:-translate-y-1 active:scale-95 transition-all text-lg tracking-tight uppercase">
               Finalizar Registro de Personal
             </button>
           </div>
         </div>
-      </div>
+      </form>
     </div>
   );
 };

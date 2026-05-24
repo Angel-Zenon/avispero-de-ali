@@ -6,6 +6,8 @@ interface ButtonProps {
   type?: "button" | "submit" | "reset";
   variant?: "primary" | "danger" | "secondary"; // Añadimos secondary por si acaso
   disabled?: boolean;
+  size?: "sm" | "md" | "lg";
+  className?: string;
 }
 
 export const Button = ({ 
@@ -13,13 +15,23 @@ export const Button = ({
   onClick, 
   type = "button", 
   variant = "primary",
-  disabled
+  disabled,
+  size = "lg",
+  className = ""
 }: ButtonProps) => {
   
-  // 1. Estilos base: Eliminamos el azul y usamos la identidad del Avispero
-  const baseStyles = "w-full font-headline font-extrabold text-lg py-5 rounded-xl transition-all active:scale-[0.98] flex items-center justify-center group shadow-lg";
+  // 1. Estilos de tamaño
+  const sizeStyles = 
+    size === "sm"
+      ? "py-2 px-4 text-sm rounded-lg"
+      : size === "md"
+      ? "py-3 px-6 text-base rounded-lg"
+      : "py-5 px-8 text-lg rounded-xl"; // lg (anterior por defecto)
   
-  // 2. Estilos por variante (El "primary" ahora es el amarillo del gym)
+  // 2. Estilos base (extraído el padding, tamaño de fuente y redondeado al sizeStyles)
+  const baseStyles = `w-full font-headline font-extrabold transition-all active:scale-[0.98] flex items-center justify-center group shadow-lg ${sizeStyles}`;
+  
+  // 3. Estilos por variante
   const variantStyles = variant === "primary" 
     ? "bg-primary-container text-on-primary-container hover:bg-primary-fixed-dim shadow-primary-container/30" 
     : variant === "danger"
@@ -33,7 +45,7 @@ export const Button = ({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`${baseStyles} ${variantStyles} ${disabledStyles}`}
+      className={`${baseStyles} ${variantStyles} ${disabledStyles} ${className}`}
     >
       <span>{label}</span>
       {/* Icono dinámico que se mueve al hacer hover (opcional) */}
