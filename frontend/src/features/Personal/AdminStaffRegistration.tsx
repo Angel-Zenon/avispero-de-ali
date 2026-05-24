@@ -50,11 +50,31 @@ export const AdminStaffRegistration = () => {
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
+    const newErrors: Record<string, string> = {};
+    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+
     if (!formData.curp.trim()) {
-      setErrors(prev => ({ ...prev, curp: "El CURP es requerido" }));
-      return;
+      newErrors.curp = "El CURP es requerido";
     } else if (formData.curp.length !== 18) {
-      setErrors(prev => ({ ...prev, curp: "El CURP debe tener exactamente 18 caracteres" }));
+      newErrors.curp = "El CURP debe tener exactamente 18 caracteres";
+    }
+
+    if (!formData.fechaNacimiento) {
+      newErrors.fechaNacimiento = "La fecha es requerida";
+    } else if (!dateRegex.test(formData.fechaNacimiento)) {
+      newErrors.fechaNacimiento = "El formato debe ser YYYY-MM-DD";
+    } else {
+      const today = new Date();
+      const birthDate = new Date(formData.fechaNacimiento);
+      if (isNaN(birthDate.getTime())) {
+        newErrors.fechaNacimiento = "Fecha inválida";
+      } else if (birthDate > today) {
+        newErrors.fechaNacimiento = "La fecha no puede ser en el futuro";
+      }
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
       return;
     }
 
@@ -119,16 +139,16 @@ export const AdminStaffRegistration = () => {
               />
             </div>
             
-            <div className="space-y-2 flex flex-col">
-              <label className="text-sm font-semibold text-on-surface-variant ml-1">Fecha de Nacimiento</label>
-              <input 
-                name="fechaNacimiento"
-                value={formData.fechaNacimiento}
-                onChange={handleChange}
-                className="w-full bg-surface-container border-none outline-none rounded-lg p-3 focus:ring-2 focus:ring-primary-container transition-all" 
-                type="date" 
-              />
-            </div>
+            <InputField
+              label="Fecha de Nacimiento *"
+              name="fechaNacimiento"
+              icon="calendar_month"
+              type="date"
+              onClick={(e) => e.currentTarget.showPicker?.()}
+              value={formData.fechaNacimiento}
+              onChange={handleChange}
+              error={errors.fechaNacimiento}
+            />
             
             <div className="space-y-2 flex flex-col">
               <label className="text-sm font-semibold text-on-surface-variant ml-1">Correo Electrónico</label>

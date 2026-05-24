@@ -21,3 +21,21 @@ export const getClientes = async (): Promise<Cliente[]> => {
     const response = await api.get<Cliente[]>('/users/clientes/');
     return response.data;
 };
+
+// interfaz para registrar el cliente
+export interface RegistrarClienteDTO {
+  curp: string;
+  nombres: string;
+  apellido_paterno: string;
+  apellido_materno: string;
+  fecha_nacimiento: string;
+  telefono: string;
+  correo_electronico: string;
+}
+
+
+export const registrarCliente = async (cliente: RegistrarClienteDTO): Promise<any> => {
+  // Usamos nuestra instancia definida en la ursl.py
+  const response = await api.post('/users/clientes/', cliente);
+  return response.data;
+};

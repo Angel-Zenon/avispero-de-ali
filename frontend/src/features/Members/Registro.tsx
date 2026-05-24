@@ -3,10 +3,12 @@ import { useNavigate } from 'react-router-dom';
 // Importamos los componentes reutilizables de la carpeta components
 import { InputField } from '../../components/InputField';
 import { Button } from '../../components/Button';
-
+import { api } from '../../api/axios';
+import { registrarCliente } from './membersService';
 export const Registro = () => {
   const navigate = useNavigate();
 
+  const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     curp: '',
     nombre: '',
@@ -37,11 +39,18 @@ export const Registro = () => {
     if (!formData.apellidoMaterno.trim()) newErrors.apellidoMaterno = "El apellido materno es requerido";
     else if (!textRegex.test(formData.apellidoMaterno)) newErrors.apellidoMaterno = "Solo se permiten letras";
 
+    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
     if (!formData.fechaNacimiento) newErrors.fechaNacimiento = "La fecha es requerida";
-    else {
+    else if (!dateRegex.test(formData.fechaNacimiento)) {
+      newErrors.fechaNacimiento = "El formato debe ser YYYY-MM-DD";
+    } else {
       const today = new Date();
       const birthDate = new Date(formData.fechaNacimiento);
-      if (birthDate > today) newErrors.fechaNacimiento = "La fecha no puede ser en el futuro";
+      if (isNaN(birthDate.getTime())) {
+        newErrors.fechaNacimiento = "Fecha inválida";
+      } else if (birthDate > today) {
+        newErrors.fechaNacimiento = "La fecha no puede ser en el futuro";
+      }
     }
 
     if (!formData.telefono.trim()) newErrors.telefono = "El teléfono es requerido";
@@ -65,31 +74,67 @@ export const Registro = () => {
     }
   };
 
-  const handleCurpFill = () => {
-    if (formData.curp.length === 18) {
-      const yearStr = formData.curp.substring(4, 6);
-      const monthStr = formData.curp.substring(6, 8);
-      const dayStr = formData.curp.substring(8, 10);
+  
+  // Función para manejar el envío del formulario
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!validateForm()) return; // Ejecuta tus expresiones regulares de前端
 
-      const yearInt = parseInt(yearStr, 10);
-      const fullYear = yearInt > 30 ? `19${yearStr}` : `20${yearStr}`;
+    setIsLoading(true);
+    try {
+      await registrarCliente({
+        curp: formData.curp.toUpperCase(),
+        nombres: formData.nombre,
+        apellido_paterno: formData.apellidoPaterno,
+        apellido_materno: formData.apellidoMaterno,
+        fecha_nacimiento: formData.fechaNacimiento,
+        telefono: formData.telefono,
+        correo_electronico: formData.correo
+      });
 
+      // Éxito: El flujo de negocio del MVP dice que va a pagos a asignarle membresía
+      navigate('/pagos');
+
+    } catch (error: any) {
+      if (error.response && error.response.data) {
+        // Django devuelve respuestas como {"curp": ["Este campo es único"]}
+        // Mapea esto a tus estados de error locales de la UI
+        setErrors(error.response.data);
+      } else {
+        alert("Error crítico en el servidor al intentar registrar al cliente.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
+};
+
+  // funcion para manejar el autocompletado de la curp
+  const handleConsultarCurp = async () => {
+    if (formData.curp.length != 18) {
+      setErrors(prev => ({ ...prev, curp: "El CURP debe tener exactamente 18 caracteres para autocompletar" }));
+      return;
+    }
+
+    try {
+      // hacemos la petición al backend
+      const response = await api.post('/users/validar-curp/', {
+        curp: formData.curp.toUpperCase()
+      })
+      const data = response.data;
+
+      // Autocompletamos el estado del formulario
       setFormData(prev => ({
         ...prev,
-        fechaNacimiento: `${fullYear}-${monthStr}-${dayStr}`
+        nombre: data.nombres,
+        apellidoPaterno: data.apellido_paterno,
+        apellidoMaterno: data.apellido_materno,
+        fechaNacimiento: data.fecha_nacimiento // Ya viene formateada en YYYY-MM-DD desde Django
       }));
-    } else {
-      setErrors(prev => ({ ...prev, curp: "El CURP debe tener exactamente 18 caracteres para autocompletar" }));
-    }
-  };
 
-  // Función para manejar el envío del formulario
-  const handleRegister = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (validateForm()) {
-      // Aquí en el futuro se conectará con el backend en Django
-      console.log("Registrando nuevo miembro...", formData);
-      navigate('/pagos');
+    } catch (error: any) {
+      console.error("Error al validar CURP:", error);
+      alert(error.response?.data?.error || "No se pudo validar la CURP con RENAPO.");
     }
   };
 
@@ -137,7 +182,7 @@ export const Registro = () => {
                       type="button"
                       variant="primary"
                       size="sm"
-                      onClick={handleCurpFill}
+                      onClick={handleConsultarCurp}
                     />
                   </div>
                 </div>
@@ -177,6 +222,7 @@ export const Registro = () => {
                     name="fechaNacimiento"
                     icon="calendar_month"
                     type="date"
+                    onClick={(e) => e.currentTarget.showPicker?.()}
                     value={formData.fechaNacimiento}
                     onChange={handleChange}
                     error={errors.fechaNacimiento}
@@ -218,9 +264,10 @@ export const Registro = () => {
 
                   <div className="w-48">
                     <Button
-                      label="Registrar Cliente"
+                      label={isLoading ? "Registrando..." : "Registrar Cliente"}
                       type="submit"
                       variant="primary"
+                      disabled={isLoading}
                     />
                   </div>
                 </div>
