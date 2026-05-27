@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from .models import Usuario, Empleado, Cliente, Cargo
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from django.db import transaction
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     """
@@ -32,26 +33,44 @@ class CargoSerializer(serializers.ModelSerializer) :
         fields = '__all__'
 
 class UsuarioSerializer(serializers.ModelSerializer):
+    
+    cargo_id = serializers.IntegerField(write_only=True) # id par guardar el usuario asociado a un cargo que nos lo envian desde el frontend
     class Meta:
         model = Usuario
-        fields = ['id', 'first_name', 'last_name', 'email', 'password', 'curp', 'telefono', 'fotografia', 'huella_digital', 'is_staff']
+        fields = ['id', 'first_name', 'last_name', 'email', 'password', 'curp', 'telefono', 'fotografia', 'huella_digital', 'is_staff', 'cargo_id']
         # La contraseña entra, pero nunca sale.
         extra_kwargs = {
             'password': {'write_only': True}
         }
 
     def create(self, validated_data):
-        # Extraemos la contraseña 
+        # Extraemos la contraseña y el cargo
+        cargo_id = validated_data.pop('cargo_id')
         password = validated_data.pop('password', None)
         # Creamos la instancia en memoria
         instance = self.Meta.model(**validated_data)
         
-        if password is not None:
-            # set_password aplica el algoritmo de hashing (PBKDF2 por defecto)
-            instance.set_password(password)
+        # para evitar regitros sin completar, usaremos una transacción  con el context manager 'atomic' que si falla , vuelve a atras y no hace los cambios (rollback)
+        with transaction.atomic() :
             
-        instance.save()
-        return instance
+            # creamos a  el usuario base
+            user_instance = self.Meta.model(**validated_data)
+            if password is not None :  user_instance.set_password(password) # encriptamos la contraseña
+            user_instance.save()
+            
+            # Buscar cargo para asignar a empleado
+            try: 
+                cargo_real = Cargo.objects.get(id=cargo_id)
+            except Cargo.DoesNotExist :
+                raise serializers.ValidationError({"cargo_id": "El cargo especificado no existe en el sistema"})
+            
+            # creamos a el empleado
+            Empleado.objects.create(
+                usuario = user_instance,
+                cargo = cargo_real
+            )
+            
+        return user_instance
 
 # Creando el READ/WRITE DE cliente Serializer
 class ClienteSerializer(serializers.ModelSerializer):
