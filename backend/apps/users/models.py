@@ -78,6 +78,7 @@ class Cliente(models.Model):
     def save(self, *args, **kwargs):
         if not self.codigo_cliente:
             self.codigo_cliente = generar_codigo_unico_cliente()
+            self.estatus = True
         super().save(*args, **kwargs)
 
     def __str__(self):

@@ -39,7 +39,7 @@ class UsuarioSerializer(serializers.ModelSerializer):
     cargo_id = serializers.IntegerField(write_only=True) # id par guardar el usuario asociado a un cargo que nos lo envian desde el frontend
     class Meta:
         model = Usuario
-        fields = ['id', 'first_name', 'last_name', 'email', 'password', 'curp', 'telefono', 'fotografia', 'huella_digital', 'is_staff', 'cargo_id']
+        fields = ['id', 'first_name', 'last_name', 'email', 'curp', 'telefono', 'fotografia', 'huella_digital', 'is_staff', 'cargo_id']
         
 
     def create(self, validated_data):
@@ -92,8 +92,20 @@ class UsuarioSerializer(serializers.ModelSerializer):
 class ClienteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cliente
-        fields = '__all__'
-        read_only_fields = ['codigo_cliente']
+        fields = [
+            'nombres',
+            'apellido_paterno',
+            'apellido_materno',
+            'curp',
+            'fecha_nacimiento',
+            'telefono',
+            'telefono_emergencia',
+            'enfermedades',
+            'correo_electronico',
+            'codigo_cliente',
+            'estatus'
+        ]
+        read_only_fields = ['codigo_cliente','estatus']
         
 class EmpleadoReadSerializer(serializers.ModelSerializer):
     usuario = UsuarioSerializer(read_only=True)
