@@ -2,6 +2,7 @@ from rest_framework import serializers
 from .models import Usuario, Empleado, Cliente, Cargo
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.db import transaction
+from django.core.mail import send_mail
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     """
@@ -38,36 +39,50 @@ class UsuarioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
         fields = ['id', 'first_name', 'last_name', 'email', 'password', 'curp', 'telefono', 'fotografia', 'huella_digital', 'is_staff', 'cargo_id']
-        # La contraseña entra, pero nunca sale.
-        extra_kwargs = {
-            'password': {'write_only': True}
-        }
+        
 
     def create(self, validated_data):
-        # Extraemos la contraseña y el cargo
         cargo_id = validated_data.pop('cargo_id')
-        password = validated_data.pop('password', None)
-        # Creamos la instancia en memoria
-        instance = self.Meta.model(**validated_data)
         
-        # para evitar regitros sin completar, usaremos una transacción  con el context manager 'atomic' que si falla , vuelve a atras y no hace los cambios (rollback)
-        with transaction.atomic() :
-            
-            # creamos a  el usuario base
+        with transaction.atomic():
             user_instance = self.Meta.model(**validated_data)
-            if password is not None :  user_instance.set_password(password) # encriptamos la contraseña
+            
+            # generamos la contraseña aleatoria
+            password_aleatoria = Usuario.objects.make_random_password(length=12)
+            user_instance.set_password(password_aleatoria)
             user_instance.save()
-            
-            # Buscar cargo para asignar a empleado
-            try: 
+
+            # buscamos el cargo y creamos la extensión del Empleado
+            try:
                 cargo_real = Cargo.objects.get(id=cargo_id)
-            except Cargo.DoesNotExist :
-                raise serializers.ValidationError({"cargo_id": "El cargo especificado no existe en el sistema"})
+            except Cargo.DoesNotExist:
+                raise serializers.ValidationError({"cargo_id": "El cargo especificado no existe."})
+
+            Empleado.objects.create(usuario=user_instance, cargo=cargo_real)
             
-            # creamos a el empleado
-            Empleado.objects.create(
-                usuario = user_instance,
-                cargo = cargo_real
+            
+            asunto = 'Bienvenido a Avispero OS - Tus Credenciales de Acceso'
+            mensaje = f"""
+            Hola {user_instance.first_name},
+            
+            Has sido dado de alta en Avispero OS con el cargo de {cargo_real.nombre.upper()}.
+            
+            Tus credenciales de acceso son de uso privado y personal:
+            Usuario (Correo): {user_instance.email}
+            Contraseña Temporal: {password_aleatoria}
+            
+            Por medidas de seguridad, inicia sesión y cambia esta contraseña en tu perfil de inmediato.
+            
+            Saludos,
+            Administración del Sistema.
+            """
+            
+            send_mail(
+                asunto,
+                mensaje,
+                None, 
+                [user_instance.email],
+                fail_silently=False,
             )
             
         return user_instance
