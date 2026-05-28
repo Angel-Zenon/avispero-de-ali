@@ -4,9 +4,8 @@ import { api } from "../../api/axios";
 
 export interface RegistrarEmpleadoDTO {
     email: string;
-    password?: string; 
     first_name: string;
-   // last_name: string;
+    last_name: string;
     cargo_id: number; 
     curp: string;
     fecha_nacimiento: string;

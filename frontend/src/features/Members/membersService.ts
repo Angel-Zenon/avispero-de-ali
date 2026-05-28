@@ -31,11 +31,12 @@ export interface RegistrarClienteDTO {
   fecha_nacimiento: string;
   telefono: string;
   correo_electronico: string;
+  telefono_emergencia: string;
+  enfermedades: string;
 }
 
 
 export const registrarCliente = async (cliente: RegistrarClienteDTO): Promise<any> => {
-  // Usamos nuestra instancia definida en la ursl.py
   const response = await api.post('/users/clientes/', cliente);
   return response.data;
 };

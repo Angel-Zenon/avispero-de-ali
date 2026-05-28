@@ -4,6 +4,7 @@ import { InputField } from "../../components/InputField";
 import { Button } from "../../components/Button";
 import { registrarEmpleado } from "./StaffService";
 import { useNavigate } from "react-router-dom";
+import { api } from "../../api/axios";
 
 export const AdminStaffRegistration = () => {
     const [formData, setFormData] = useState({
@@ -19,6 +20,66 @@ export const AdminStaffRegistration = () => {
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isLoading, setIsLoading] = useState(false);
     const navigate = useNavigate();
+
+    const validateForm = () => {
+        const newErrors: Record<string, string> = {};
+        const textRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/;
+        const phoneRegex = /^\+?[0-9\s]{10,15}$/;
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!formData.curp.trim()) {
+            newErrors.curp = "El CURP es requerido";
+        } else if (formData.curp.length !== 18) {
+            newErrors.curp = "El CURP debe tener exactamente 18 caracteres";
+        }
+
+        if (!formData.nombre.trim()) {
+            newErrors.nombre = "El nombre es requerido";
+        } else if (!textRegex.test(formData.nombre)) {
+            newErrors.nombre = "Solo se permiten letras";
+        }
+
+        if (!formData.apellidos.trim()) {
+            newErrors.apellidos = "Los apellidos son requeridos";
+        } else if (!textRegex.test(formData.apellidos)) {
+            newErrors.apellidos = "Solo se permiten letras";
+        }
+
+        const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+        if (!formData.fechaNacimiento) {
+            newErrors.fechaNacimiento = "La fecha es requerida";
+        } else if (!dateRegex.test(formData.fechaNacimiento)) {
+            newErrors.fechaNacimiento = "El formato debe ser YYYY-MM-DD";
+        } else {
+            const today = new Date();
+            const birthDate = new Date(formData.fechaNacimiento);
+            if (isNaN(birthDate.getTime())) {
+                newErrors.fechaNacimiento = "Fecha inválida";
+            } else if (birthDate > today) {
+                newErrors.fechaNacimiento = "La fecha no puede ser en el futuro";
+            }
+        }
+
+        if (!formData.email.trim()) {
+            newErrors.email = "El correo es requerido";
+        } else if (!emailRegex.test(formData.email)) {
+            newErrors.email = "Correo inválido";
+        }
+
+        if (!formData.telefono.trim()) {
+            newErrors.telefono = "El teléfono es requerido";
+        } else if (!phoneRegex.test(formData.telefono)) {
+            newErrors.telefono = "Formato de teléfono inválido";
+        }
+
+        if (!formData.cargo) {
+            newErrors.cargo = "El cargo es requerido";
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
     const handleChange = (
         e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
     ) => {
@@ -32,84 +93,58 @@ export const AdminStaffRegistration = () => {
         }
     };
 
-    const handleCurpFill = () => {
-        if (formData.curp.length === 18) {
-            const yearStr = formData.curp.substring(4, 6);
-            const monthStr = formData.curp.substring(6, 8);
-            const dayStr = formData.curp.substring(8, 10);
+    const handleConsultarCurp = async () => {
+        if (formData.curp.length !== 18) {
+            setErrors((prev) => ({
+                ...prev,
+                curp: "El CURP debe tener exactamente 18 caracteres para autocompletar",
+            }));
+            return;
+        }
 
-            const yearInt = parseInt(yearStr, 10);
-            const fullYear = yearInt > 30 ? `19${yearStr}` : `20${yearStr}`;
+        try {
+            const response = await api.post("/users/validar-curp/", {
+                curp: formData.curp.toUpperCase(),
+            });
+            const data = response.data;
+
+            const apellidosConcatenados = `${data.apellido_paterno || ""} ${data.apellido_materno || ""}`.trim();
 
             setFormData((prev) => ({
                 ...prev,
-                fechaNacimiento: `${fullYear}-${monthStr}-${dayStr}`,
+                nombre: data.nombres || "",
+                apellidos: apellidosConcatenados,
+                fechaNacimiento: data.fecha_nacimiento || "",
             }));
 
             if (errors.curp) {
                 setErrors((prev) => ({ ...prev, curp: "" }));
             }
-        } else {
-            setErrors((prev) => ({
-                ...prev,
-                curp: "El CURP debe tener exactamente 18 caracteres para autocompletar",
-            }));
+        } catch (error: any) {
+            console.error("Error al validar CURP:", error);
+            alert(error.response?.data?.error || "No se pudo validar la CURP con RENAPO.");
         }
     };
 
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
-        const newErrors: Record<string, string> = {};
-        const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
-        if (!formData.curp.trim()) {
-            newErrors.curp = "El CURP es requerido";
-        } else if (formData.curp.length !== 18) {
-            newErrors.curp = "El CURP debe tener exactamente 18 caracteres";
-        }
-
-        if (!formData.nombre.trim()) {
-            newErrors.nombre = "El nombre es requerido";
-        }
-
-        if (!formData.apellidos.trim()) {
-            newErrors.apellidos = "Los apellidos son requeridos";
-        }
-
-        if (!formData.fechaNacimiento) {
-            newErrors.fechaNacimiento = "La fecha es requerida";
-        } else if (!dateRegex.test(formData.fechaNacimiento)) {
-            newErrors.fechaNacimiento = "El formato debe ser YYYY-MM-DD";
-        } else {
-            const today = new Date();
-            const birthDate = new Date(formData.fechaNacimiento);
-            if (isNaN(birthDate.getTime())) {
-                newErrors.fechaNacimiento = "Fecha inválida";
-            } else if (birthDate > today) {
-                newErrors.fechaNacimiento =
-                    "La fecha no puede ser en el futuro";
-            }
-        }
-
-        if (Object.keys(newErrors).length > 0) {
-            setErrors(newErrors);
-            return;
-        }
+        if (!validateForm()) return;
 
         setIsLoading(true);
         try {
             await registrarEmpleado({
                 email: formData.email,
-                password: "Temporal1234*", // Contraseña inicial obligatoria para Django Auth
-                first_name: `${formData.nombre} ${formData.apellidos}`,
-                cargo_id: parseInt(formData.cargo), // Convertimos el string del <select> a entero para la FK
+                first_name: formData.nombre,
+                last_name: formData.apellidos,
+                cargo_id: parseInt(formData.cargo, 10),
                 curp: formData.curp.toUpperCase(),
                 fecha_nacimiento: formData.fechaNacimiento,
                 telefono: formData.telefono,
             });
 
             alert("Empleado registrado exitosamente en el sistema.");
-            navigate("/admin/gestor"); // Redirige al panel de control del personal
+            navigate("/admin/gestor");
         } catch (error: any) {
             if (error.response && error.response.data) {
                 setErrors(error.response.data);
@@ -160,7 +195,8 @@ export const AdminStaffRegistration = () => {
                                 type="button"
                                 variant="primary"
                                 size="sm"
-                                onClick={handleCurpFill}
+                                onClick={handleConsultarCurp}
+                                disabled={formData.curp.length !== 18}
                             />
                         </div>
                     </div>
@@ -262,7 +298,9 @@ export const AdminStaffRegistration = () => {
                             disabled={isLoading}
                             className="w-full max-w-md bg-gradient-to-br from-[#ffd709] to-[#efc900] text-on-primary-container font-black py-5 rounded-xl shadow-xl hover:shadow-2xl hover:-translate-y-1 active:scale-95 transition-all text-lg tracking-tight uppercase disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
                         >
-                            {isLoading ? "Registrando..." : "Finalizar Registro de Personal"}
+                            {isLoading
+                                ? "Registrando..."
+                                : "Finalizar Registro de Personal"}
                         </button>
                     </div>
                 </div>

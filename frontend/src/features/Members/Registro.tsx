@@ -16,7 +16,9 @@ export const Registro = () => {
     apellidoMaterno: '',
     fechaNacimiento: '',
     telefono: '',
-    correo: ''
+    correo: '',
+    telefonoEmergencia: '',
+    enfermedades: ''
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -59,6 +61,9 @@ export const Registro = () => {
     if (!formData.correo.trim()) newErrors.correo = "El correo es requerido";
     else if (!emailRegex.test(formData.correo)) newErrors.correo = "Correo inválido";
 
+    if (!formData.telefonoEmergencia.trim()) newErrors.telefonoEmergencia = "El teléfono de emergencia es requerido";
+    else if (!phoneRegex.test(formData.telefonoEmergencia)) newErrors.telefonoEmergencia = "Formato de teléfono de emergencia inválido";
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -79,22 +84,31 @@ export const Registro = () => {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!validateForm()) return; // Ejecuta tus expresiones regulares de前端
+    if (!validateForm()) return; 
 
     setIsLoading(true);
     try {
-      await registrarCliente({
+      const nuevoCliente = await registrarCliente({
         curp: formData.curp.toUpperCase(),
         nombres: formData.nombre,
         apellido_paterno: formData.apellidoPaterno,
         apellido_materno: formData.apellidoMaterno,
         fecha_nacimiento: formData.fechaNacimiento,
         telefono: formData.telefono,
-        correo_electronico: formData.correo
+        correo_electronico: formData.correo,
+        telefono_emergencia: formData.telefonoEmergencia,
+        enfermedades: formData.enfermedades
       });
 
-      // Éxito: El flujo de negocio del MVP dice que va a pagos a asignarle membresía
-      navigate('/pagos');
+      alert("¡Cliente registrado exitosamente!");
+
+      // Éxito: Navegar a pagos con el modal abierto y autocompletando el Id Socio
+      navigate('/pagos', {
+        state: {
+          autoOpenModal: true,
+          socioId: nuevoCliente.codigo_cliente
+        }
+      });
 
     } catch (error: any) {
       if (error.response && error.response.data) {
@@ -249,6 +263,29 @@ export const Registro = () => {
                     value={formData.correo}
                     onChange={handleChange}
                     error={errors.correo}
+                  />
+                </div>
+
+                {/* Fila dividida para Teléfono de Emergencia y Enfermedades */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                  <InputField
+                    label="Teléfono de Emergencia *"
+                    name="telefonoEmergencia"
+                    icon="contact_phone"
+                    placeholder="+52 123 456 7890"
+                    maxLength={15}
+                    value={formData.telefonoEmergencia}
+                    onChange={handleChange}
+                    error={errors.telefonoEmergencia}
+                  />
+                  <InputField
+                    label="Enfermedades / Padecimientos"
+                    name="enfermedades"
+                    icon="medical_information"
+                    placeholder="Ninguna, asma, diabetes, etc."
+                    value={formData.enfermedades}
+                    onChange={handleChange}
+                    error={errors.enfermedades}
                   />
                 </div>
 
