@@ -3,10 +3,12 @@ import { useNavigate } from 'react-router-dom';
 // Importamos los componentes reutilizables de la carpeta components
 import { InputField } from '../../components/InputField';
 import { Button } from '../../components/Button';
-
+import { api } from '../../api/axios';
+import { registrarCliente } from './membersService';
 export const Registro = () => {
   const navigate = useNavigate();
 
+  const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     curp: '',
     nombre: '',
@@ -14,7 +16,9 @@ export const Registro = () => {
     apellidoMaterno: '',
     fechaNacimiento: '',
     telefono: '',
-    correo: ''
+    correo: '',
+    telefonoEmergencia: '',
+    enfermedades: ''
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -26,7 +30,7 @@ export const Registro = () => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!formData.curp.trim()) newErrors.curp = "El CURP es requerido";
-    else if (formData.curp.length < 18) newErrors.curp = "El CURP debe tener 18 caracteres";
+    else if (formData.curp.length !== 18) newErrors.curp = "El CURP debe tener exactamente 18 caracteres";
 
     if (!formData.nombre.trim()) newErrors.nombre = "El nombre es requerido";
     else if (!textRegex.test(formData.nombre)) newErrors.nombre = "Solo se permiten letras";
@@ -37,11 +41,18 @@ export const Registro = () => {
     if (!formData.apellidoMaterno.trim()) newErrors.apellidoMaterno = "El apellido materno es requerido";
     else if (!textRegex.test(formData.apellidoMaterno)) newErrors.apellidoMaterno = "Solo se permiten letras";
 
+    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
     if (!formData.fechaNacimiento) newErrors.fechaNacimiento = "La fecha es requerida";
-    else {
+    else if (!dateRegex.test(formData.fechaNacimiento)) {
+      newErrors.fechaNacimiento = "El formato debe ser YYYY-MM-DD";
+    } else {
       const today = new Date();
       const birthDate = new Date(formData.fechaNacimiento);
-      if (birthDate > today) newErrors.fechaNacimiento = "La fecha no puede ser en el futuro";
+      if (isNaN(birthDate.getTime())) {
+        newErrors.fechaNacimiento = "Fecha inválida";
+      } else if (birthDate > today) {
+        newErrors.fechaNacimiento = "La fecha no puede ser en el futuro";
+      }
     }
 
     if (!formData.telefono.trim()) newErrors.telefono = "El teléfono es requerido";
@@ -49,6 +60,9 @@ export const Registro = () => {
 
     if (!formData.correo.trim()) newErrors.correo = "El correo es requerido";
     else if (!emailRegex.test(formData.correo)) newErrors.correo = "Correo inválido";
+
+    if (!formData.telefonoEmergencia.trim()) newErrors.telefonoEmergencia = "El teléfono de emergencia es requerido";
+    else if (!phoneRegex.test(formData.telefonoEmergencia)) newErrors.telefonoEmergencia = "Formato de teléfono de emergencia inválido";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -65,31 +79,76 @@ export const Registro = () => {
     }
   };
 
-  const handleCurpFill = () => {
-    if (formData.curp.length >= 10) {
-      const yearStr = formData.curp.substring(4, 6);
-      const monthStr = formData.curp.substring(6, 8);
-      const dayStr = formData.curp.substring(8, 10);
+  
+  // Función para manejar el envío del formulario
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!validateForm()) return; 
 
-      const yearInt = parseInt(yearStr, 10);
-      const fullYear = yearInt > 30 ? `19${yearStr}` : `20${yearStr}`;
+    setIsLoading(true);
+    try {
+      const nuevoCliente = await registrarCliente({
+        curp: formData.curp.toUpperCase(),
+        nombres: formData.nombre,
+        apellido_paterno: formData.apellidoPaterno,
+        apellido_materno: formData.apellidoMaterno,
+        fecha_nacimiento: formData.fechaNacimiento,
+        telefono: formData.telefono,
+        correo_electronico: formData.correo,
+        telefono_emergencia: formData.telefonoEmergencia,
+        enfermedades: formData.enfermedades
+      });
 
+      alert("¡Cliente registrado exitosamente!");
+
+      // Éxito: Navegar a pagos con el modal abierto y autocompletando el Id Socio
+      navigate('/pagos', {
+        state: {
+          autoOpenModal: true,
+          socioId: nuevoCliente.codigo_cliente
+        }
+      });
+
+    } catch (error: any) {
+      if (error.response && error.response.data) {
+        // Django devuelve respuestas como {"curp": ["Este campo es único"]}
+        // Mapea esto a tus estados de error locales de la UI
+        setErrors(error.response.data);
+      } else {
+        alert("Error crítico en el servidor al intentar registrar al cliente.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
+};
+
+  // funcion para manejar el autocompletado de la curp
+  const handleConsultarCurp = async () => {
+    if (formData.curp.length != 18) {
+      setErrors(prev => ({ ...prev, curp: "El CURP debe tener exactamente 18 caracteres para autocompletar" }));
+      return;
+    }
+
+    try {
+      // hacemos la petición al backend
+      const response = await api.post('/users/validar-curp/', {
+        curp: formData.curp.toUpperCase()
+      })
+      const data = response.data;
+
+      // Autocompletamos el estado del formulario
       setFormData(prev => ({
         ...prev,
-        fechaNacimiento: `${fullYear}-${monthStr}-${dayStr}`
+        nombre: data.nombres,
+        apellidoPaterno: data.apellido_paterno,
+        apellidoMaterno: data.apellido_materno,
+        fechaNacimiento: data.fecha_nacimiento // Ya viene formateada en YYYY-MM-DD desde Django
       }));
-    } else {
-      setErrors(prev => ({ ...prev, curp: "Ingrese al menos 10 caracteres del CURP" }));
-    }
-  };
 
-  // Función para manejar el envío del formulario
-  const handleRegister = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (validateForm()) {
-      // Aquí en el futuro se conectará con el backend en Django
-      console.log("Registrando nuevo miembro...", formData);
-      navigate('/pagos');
+    } catch (error: any) {
+      console.error("Error al validar CURP:", error);
+      alert(error.response?.data?.error || "No se pudo validar la CURP con RENAPO.");
     }
   };
 
@@ -136,7 +195,8 @@ export const Registro = () => {
                       label="Aceptar"
                       type="button"
                       variant="primary"
-                      onClick={handleCurpFill}
+                      size="sm"
+                      onClick={handleConsultarCurp}
                     />
                   </div>
                 </div>
@@ -176,6 +236,7 @@ export const Registro = () => {
                     name="fechaNacimiento"
                     icon="calendar_month"
                     type="date"
+                    onClick={(e) => e.currentTarget.showPicker?.()}
                     value={formData.fechaNacimiento}
                     onChange={handleChange}
                     error={errors.fechaNacimiento}
@@ -205,6 +266,29 @@ export const Registro = () => {
                   />
                 </div>
 
+                {/* Fila dividida para Teléfono de Emergencia y Enfermedades */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                  <InputField
+                    label="Teléfono de Emergencia *"
+                    name="telefonoEmergencia"
+                    icon="contact_phone"
+                    placeholder="+52 123 456 7890"
+                    maxLength={15}
+                    value={formData.telefonoEmergencia}
+                    onChange={handleChange}
+                    error={errors.telefonoEmergencia}
+                  />
+                  <InputField
+                    label="Enfermedades / Padecimientos"
+                    name="enfermedades"
+                    icon="medical_information"
+                    placeholder="Ninguna, asma, diabetes, etc."
+                    value={formData.enfermedades}
+                    onChange={handleChange}
+                    error={errors.enfermedades}
+                  />
+                </div>
+
                 {/* Botones de acción */}
                 <div className="pt-8 flex items-center justify-between mt-4 border-t border-gray-50">
                   <button
@@ -217,9 +301,10 @@ export const Registro = () => {
 
                   <div className="w-48">
                     <Button
-                      label="Registrar Cliente"
+                      label={isLoading ? "Registrando..." : "Registrar Cliente"}
                       type="submit"
                       variant="primary"
+                      disabled={isLoading}
                     />
                   </div>
                 </div>

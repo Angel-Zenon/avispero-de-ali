@@ -47,13 +47,13 @@ export const CargoSelectField = ({
           <option value="" disabled>Seleccione un cargo...</option>
           {cargos.map((cargo: any) => {
             const isObject = typeof cargo === 'object' && cargo !== null;
-            const value = isObject ? cargo.nombre : cargo;
-            const label = isObject ? cargo.nombre : cargo;
-            const key = isObject ? cargo.id : cargo;
+            const optionValue = isObject ? cargo.id : cargo; 
+            const optionLabel = isObject ? cargo.nombre : cargo;
+            const optionKey = isObject ? cargo.id : cargo;
             
             return (
-              <option key={key} value={value}>
-                {label}
+              <option key={optionKey} value={optionValue}>
+                {optionLabel}
               </option>
             );
           })}

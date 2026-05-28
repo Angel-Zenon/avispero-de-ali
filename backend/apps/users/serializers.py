@@ -1,6 +1,9 @@
 from rest_framework import serializers
 from .models import Usuario, Empleado, Cliente, Cargo
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from django.db import transaction
+from django.core.mail import send_mail
+from django.utils.crypto import get_random_string
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     """
@@ -32,33 +35,77 @@ class CargoSerializer(serializers.ModelSerializer) :
         fields = '__all__'
 
 class UsuarioSerializer(serializers.ModelSerializer):
+    
+    cargo_id = serializers.IntegerField(write_only=True) # id par guardar el usuario asociado a un cargo que nos lo envian desde el frontend
     class Meta:
         model = Usuario
-        fields = ['id', 'first_name', 'last_name', 'email', 'password', 'curp', 'telefono', 'fotografia', 'huella_digital', 'is_staff']
-        # La contraseña entra, pero nunca sale.
-        extra_kwargs = {
-            'password': {'write_only': True}
-        }
+        fields = ['id', 'first_name', 'last_name', 'email', 'curp', 'telefono', 'fotografia', 'huella_digital', 'is_staff', 'cargo_id']
+        
 
     def create(self, validated_data):
-        # Extraemos la contraseña 
-        password = validated_data.pop('password', None)
-        # Creamos la instancia en memoria
-        instance = self.Meta.model(**validated_data)
+        cargo_id = validated_data.pop('cargo_id')
         
-        if password is not None:
-            # set_password aplica el algoritmo de hashing (PBKDF2 por defecto)
-            instance.set_password(password)
+        with transaction.atomic():
+            user_instance = self.Meta.model(**validated_data)
             
-        instance.save()
-        return instance
+            # generamos la contraseña aleatoria
+            password_aleatoria = get_random_string(length=12, allowed_chars='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*')
+            user_instance.set_password(password_aleatoria)
+            user_instance.save()
+
+            # buscamos el cargo y creamos la extensión del Empleado
+            try:
+                cargo_real = Cargo.objects.get(id=cargo_id)
+            except Cargo.DoesNotExist:
+                raise serializers.ValidationError({"cargo_id": "El cargo especificado no existe."})
+
+            Empleado.objects.create(usuario=user_instance, cargo=cargo_real)
+            
+            
+            asunto = 'Bienvenido a Avispero OS - Tus Credenciales de Acceso'
+            mensaje = f"""
+            Hola {user_instance.first_name},
+            
+            Has sido dado de alta en Avispero OS con el cargo de {cargo_real.nombre.upper()}.
+            
+            Tus credenciales de acceso son de uso privado y personal:
+            Usuario (Correo): {user_instance.email}
+            Contraseña Temporal: {password_aleatoria}
+            
+            Por medidas de seguridad, inicia sesión y cambia esta contraseña en tu perfil de inmediato.
+            
+            Saludos,
+            Administración del Sistema.
+            """
+            
+            send_mail(
+                asunto,
+                mensaje,
+                None, 
+                [user_instance.email],
+                fail_silently=False,
+            )
+            
+        return user_instance
 
 # Creando el READ/WRITE DE cliente Serializer
 class ClienteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cliente
-        fields = '__all__'
-        read_only_fields = ['codigo_cliente']
+        fields = [
+            'nombres',
+            'apellido_paterno',
+            'apellido_materno',
+            'curp',
+            'fecha_nacimiento',
+            'telefono',
+            'telefono_emergencia',
+            'enfermedades',
+            'correo_electronico',
+            'codigo_cliente',
+            'estatus'
+        ]
+        read_only_fields = ['codigo_cliente','estatus']
         
 class EmpleadoReadSerializer(serializers.ModelSerializer):
     usuario = UsuarioSerializer(read_only=True)

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 interface Transaction {
   folio: string;
@@ -18,12 +18,24 @@ const MOCK_TRANSACTIONS: Transaction[] = [
 
 export const PaymentsDashboard = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [socioSearch, setSocioSearch] = useState('');
   
   // Modal state
   const [plan, setPlan] = useState<'Basic' | 'Pro' | 'Platinum'>('Pro');
   const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'Transfer'>('Transfer');
+
+  useEffect(() => {
+    if (location.state?.autoOpenModal && location.state?.socioId) {
+      setIsModalOpen(true);
+      setSocioSearch(String(location.state.socioId));
+      
+      // Limpiamos el estado de navegación para evitar reaperturas al recargar la página
+      window.history.replaceState({}, document.title);
+    }
+  }, [location]);
 
   return (
     <div className="p-8 space-y-8 bg-surface-lowest min-h-screen animate-in fade-in duration-700">
@@ -116,10 +128,16 @@ export const PaymentsDashboard = () => {
             <div className="flex-1 overflow-y-auto p-8 space-y-8">
               {/* Buscador de Socio */}
               <div>
-                <label className="text-sm font-bold text-gray-700 mb-2 block">1. Buscar Socio</label>
+                <label className="text-sm font-bold text-gray-700 mb-2 block">1. Id Socio</label>
                 <div className="relative">
                   <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">search</span>
-                  <input type="text" placeholder="ID o Nombre del socio..." className="w-full py-3 pl-10 pr-4 bg-surface-container-lowest border rounded-xl outline-none focus:ring-2 focus:ring-primary" />
+                  <input 
+                    type="text" 
+                    value={socioSearch}
+                    onChange={(e) => setSocioSearch(e.target.value)}
+                    placeholder="ID o Nombre del socio..." 
+                    className="w-full py-3 pl-10 pr-4 bg-surface-container-lowest border rounded-xl outline-none focus:ring-2 focus:ring-primary" 
+                  />
                 </div>
               </div>
 
