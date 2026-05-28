@@ -3,6 +3,7 @@ from .models import Usuario, Empleado, Cliente, Cargo
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.db import transaction
 from django.core.mail import send_mail
+from django.utils.crypto import get_random_string
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     """
@@ -48,7 +49,7 @@ class UsuarioSerializer(serializers.ModelSerializer):
             user_instance = self.Meta.model(**validated_data)
             
             # generamos la contraseña aleatoria
-            password_aleatoria = Usuario.objects.make_random_password(length=12)
+            password_aleatoria = get_random_string(length=12, allowed_chars='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*')
             user_instance.set_password(password_aleatoria)
             user_instance.save()
 

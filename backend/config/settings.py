@@ -142,9 +142,9 @@ EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp-relay.brevo.com' 
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = '23161065@itoaxaca.edu.mx'
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD') # No es tu contraseña normal, es un token de Google
-DEFAULT_FROM_EMAIL = '23161065@itoaxaca.edu.mx'
+DEFAULT_FROM_EMAIL = 'Zenon Consulting <angelpablozenon@gmail.com>'
 
 REST_FRAMEWORK = {
     # Forzar a que todas las vistas requieran JWT por defecto
