@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import Membresia, PagoMembresia, MetodoPago, TipoMembresia
-
+from django.db import transaction
 from apps.users.serializers import ClienteSerializer, EmpleadoReadSerializer
 
 class MetodoPagoSerializer(serializers.ModelSerializer) :
@@ -55,6 +55,62 @@ class PagoMembresiaWriteSerializer(serializers.ModelSerializer) :
     
     class Meta: 
         model = PagoMembresia
-        fields = '__all__'
+        fields = [
+            'id',
+            'membresia',
+            'metodo_pago',
+            'fecha_pago',
+            'monto_cobrado'
+        ]
         read_only_fields = ['fecha_pago', 'monto_cobrado']
+    
+    
+    def create(self, validate_data) :
+        empleado_usuario = self.context['request'].user
+        
+        # inyectamos a el objeto Empleado 
+        validate_data['empleado']  =  empleado_usuario.empleado
+        return super().create(validate_data)
+class RegistroNuevaMembresiaSerializaer(serializers.ModelSerializer) : 
+    """
+        Serialzador que se encarga de dar de altaa una Nueva membresia asociada a un cliente, 
+        y en la misma transacción se hace el pago de la membresia
+    """
+    cliente_id = serializers.IntegerField()
+    tipo_membresia_id = serializers.IntegerField()
+    descuento = serializers.BooleanField(default=False)
+    porcentaje_descuento = serializers.DecimalField(max_digits=5, decimal_places=2, default=0.00)
+    metodo_pago_id = serializers.IntegerField()
+    
+    def create(self, validate_data) :
+        cliente_id = validate_data['cliente_id']
+        tipo_membresia_id = validate_data['tipo_membresia_id']
+        descuento = validate_data['descuento']
+        porcentaje_descuento = validate_data['porcentaje_descuento']
+        metodo_pago_id = validate_data['metodo_pago_id']
+        
+        # Obtenemos al empleado logueado que está operando (desde el token JWT)
+        empleado_usuario = self.context['request'].user
+        # Accedemos a sus atributos de empleado
+        empleado = empleado_usuario.empleado
+        
+        with transaction.atom() :
+            # obtenemos todos las entidades que se registrarán
+            tipo = TipoMembresia.objects.get(id=tipo_membresia_id)
+            metodo = MetodoPago.objects.get(id=metodo_pago_id)
+
+            nueva_membresia = Membresia.objects.create(
+                cliente_id=cliente_id,
+                tipo_membresia=tipo,
+                descuento=descuento,
+                porcentaje_descuento=porcentaje_descuento
+            )
+
+            
+            nuevo_pago = PagoMembresia.objects.create(
+                membresia=nueva_membresia,
+                metodo_pago=metodo,
+                empleado=empleado
+            )
+        return nuevo_pago 
     

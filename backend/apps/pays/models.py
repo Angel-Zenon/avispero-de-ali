@@ -44,12 +44,8 @@ class Membresia(models.Model):
 class PagoMembresia(models.Model):
     membresia = models.ForeignKey(Membresia, on_delete=models.PROTECT)
     metodo_pago = models.ForeignKey(MetodoPago, on_delete=models.PROTECT)
-    
     empleado = models.ForeignKey('users.Empleado', on_delete=models.PROTECT, related_name='pagos_procesados')
-    
-    
     fecha_pago = models.DateField(auto_now_add=True) 
-    
     monto_cobrado = models.DecimalField(max_digits=10, decimal_places=2, blank=True)
 
     def save(self, *args, **kwargs):
@@ -62,7 +58,14 @@ class PagoMembresia(models.Model):
                 self.monto_cobrado = monto_base - descuento_aplicado
             else:
                 self.monto_cobrado = monto_base
-                
+        
+        # si la membresia venció, el dia de vencimiento se toma apartir de hoy
+        fecha_vencimiento = self.membresia.fecha_vencimiento
+        hoy = timezone.now().date()
+        
+        if  fecha_vencimiento <  hoy : self.membresia.fecha_vencimiento = fecha_vencimiento_default();
+        else : self.membresia.fecha_vencimiento += timedelta(days=30)
+        self.membresia.save()
         super().save(*args, **kwargs)
 
     def __str__(self):
