@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getEmpleados, type Empleado } from './StaffService';
 
 type Role = 'Entrenador' | 'Staff Gym';
 
@@ -22,12 +23,32 @@ export const AdminStaffManager = () => {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState<Employee[]>(initialEmployees);
   const [filter, setFilter] = useState<'Todos' | 'Entrenador' | 'Staff Gym'>('Todos');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleDelete = (id: number) => {
-    if (window.confirm('¿Estás seguro de que deseas eliminar a este trabajador?')) {
-      setEmployees(employees.filter(emp => emp.id !== id));
-    }
-  };
+  useEffect(() => {
+    const fetchStaff = async () => {
+      setIsLoading(true);
+      try {
+        const data = await getEmpleados();
+        if (data && data.length > 0) {
+          const mapped = data.map((emp: Empleado) => ({
+            id: emp.usuario.id,
+            name: `${emp.usuario.first_name} ${emp.usuario.last_name}`,
+            email: emp.usuario.email,
+            role: (emp.cargo.nombre.toLowerCase().includes('entrenador') ? 'Entrenador' : 'Staff Gym') as Role,
+            branch: 'IronCore Central',
+            status: (emp.usuario.is_active ? 'Activo' : 'Inactivo') as 'Activo' | 'Inactivo'
+          }));
+          setEmployees(mapped);
+        }
+      } catch (error) {
+        console.warn("No se pudieron cargar empleados desde la API, usando datos iniciales.", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchStaff();
+  }, []);
 
   const filteredEmployees = employees.filter(emp => filter === 'Todos' || emp.role === filter);
 
@@ -89,51 +110,55 @@ export const AdminStaffManager = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/5">
-            {filteredEmployees.map((emp) => (
-              <tr key={emp.id} className="hover:bg-surface-container-low transition-colors">
-                <td className="p-6 flex items-center space-x-4">
-                  <div className="w-10 h-10 rounded-full bg-slate-200"></div>
-                  <div>
-                    <p className="font-bold text-on-surface">{emp.name}</p>
-                    <p className="text-xs text-on-surface-variant">{emp.email}</p>
-                  </div>
-                </td>
-                <td className="p-6">
-                  {emp.role === 'Entrenador' ? (
-                    <span className="px-3 py-1 bg-tertiary-container text-on-tertiary-container text-xs font-black rounded-full uppercase tracking-wider">Entrenador</span>
-                  ) : (
-                    <span className="px-3 py-1 bg-surface-container-high text-on-surface text-xs font-black rounded-full uppercase tracking-wider">Staff Gym</span>
-                  )}
-                </td>
-                <td className="p-6 text-sm text-on-surface-variant font-medium">{emp.branch}</td>
-                <td className="p-6">
-                  <span className={`flex items-center gap-2 text-xs font-bold ${emp.status === 'Activo' ? 'text-green-600' : 'text-neutral-500'}`}>
-                    <span className={`w-2 h-2 rounded-full ${emp.status === 'Activo' ? 'bg-green-500' : 'bg-neutral-400'}`}></span> {emp.status}
-                  </span>
-                </td>
-                <td className="p-6">
-                  <div className="flex items-center justify-end space-x-2">
-                    <button className="bg-surface-variant p-2 rounded-lg hover:bg-primary hover:text-white transition-all">
-                      <span className="material-symbols-outlined text-sm">edit</span>
-                    </button>
-                    <button 
-                      onClick={() => handleDelete(emp.id)}
-                      className="bg-surface-variant p-2 rounded-lg hover:bg-error hover:text-white transition-all group"
-                      title="Eliminar empleado"
-                    >
-                      <span className="material-symbols-outlined text-sm text-error group-hover:text-white">delete</span>
-                    </button>
-                  </div>
+            {isLoading ? (
+              <tr>
+                <td colSpan={5} className="p-12 text-center text-neutral-500">
+                  <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-2"></div>
+                  <p className="text-xs font-bold text-primary uppercase">Cargando personal...</p>
                 </td>
               </tr>
-            ))}
-            
-            {filteredEmployees.length === 0 && (
+            ) : filteredEmployees.length === 0 ? (
               <tr>
                 <td colSpan={5} className="p-12 text-center text-on-surface-variant">
                   No se encontraron empleados.
                 </td>
               </tr>
+            ) : (
+              filteredEmployees.map((emp) => (
+                <tr key={emp.id} className="hover:bg-surface-container-low transition-colors">
+                  <td className="p-6 flex items-center space-x-4">
+                    <div className="w-10 h-10 rounded-full bg-slate-200"></div>
+                    <div>
+                      <p className="font-bold text-on-surface">{emp.name}</p>
+                      <p className="text-xs text-on-surface-variant">{emp.email}</p>
+                    </div>
+                  </td>
+                  <td className="p-6">
+                    {emp.role === 'Entrenador' ? (
+                      <span className="px-3 py-1 bg-tertiary-container text-on-tertiary-container text-xs font-black rounded-full uppercase tracking-wider">Entrenador</span>
+                    ) : (
+                      <span className="px-3 py-1 bg-surface-container-high text-on-surface text-xs font-black rounded-full uppercase tracking-wider">Staff Gym</span>
+                    )}
+                  </td>
+                  <td className="p-6 text-sm text-on-surface-variant font-medium">{emp.branch}</td>
+                  <td className="p-6">
+                    <span className={`flex items-center gap-2 text-xs font-bold ${emp.status === 'Activo' ? 'text-green-600' : 'text-neutral-500'}`}>
+                      <span className={`w-2 h-2 rounded-full ${emp.status === 'Activo' ? 'bg-green-500' : 'bg-neutral-400'}`}></span> {emp.status}
+                    </span>
+                  </td>
+                  <td className="p-6">
+                    <div className="flex items-center justify-end">
+                      <button 
+                        onClick={() => navigate(`/personal/editar/${emp.id}`)}
+                        className="bg-surface-variant p-2 rounded-lg hover:bg-primary hover:text-white transition-all"
+                        title="Editar empleado"
+                      >
+                        <span className="material-symbols-outlined text-sm">edit</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
             )}
           </tbody>
         </table>

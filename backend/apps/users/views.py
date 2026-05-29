@@ -45,6 +45,25 @@ class ClienteViewSet(viewsets.ModelViewSet):
     queryset = Cliente.objects.all() 
     serializer_class = ClienteSerializer
     permission_classes = [IsRecepcionista]
+    lookup_field = 'codigo_cliente'
+
+    def update(self, request, *args, **kwargs):
+        if 'estatus' in request.data:
+            instance = self.get_object()
+            nuevo_estatus = request.data.get('estatus')
+            if isinstance(nuevo_estatus, str):
+                nuevo_estatus = nuevo_estatus.lower() in ['true', '1']
+            
+            if nuevo_estatus is not None and nuevo_estatus != instance.estatus:
+                user = request.user
+                if not user.is_staff:
+                    cargo = ""
+                    if hasattr(user, 'empleado') and user.empleado.cargo:
+                        cargo = user.empleado.cargo.nombre.lower().strip()
+                    if cargo == 'operativo':
+                        from rest_framework.exceptions import PermissionDenied
+                        raise PermissionDenied("El personal operativo no tiene permisos para modificar el estatus de un cliente.")
+        return super().update(request, *args, **kwargs)
 class EmpleadoViewSet(viewsets.ModelViewSet) :
     queryset = Empleado.objects.select_related('usuario', 'cargo').all()
     permission_classes = [IsAdministrador]

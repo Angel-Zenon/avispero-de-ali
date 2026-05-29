@@ -36,10 +36,10 @@ class CargoSerializer(serializers.ModelSerializer) :
 
 class UsuarioSerializer(serializers.ModelSerializer):
     
-    cargo_id = serializers.IntegerField(write_only=True) # id par guardar el usuario asociado a un cargo que nos lo envian desde el frontend
+    cargo_id = serializers.IntegerField(write_only=True, required=False) # id par guardar el usuario asociado a un cargo que nos lo envian desde el frontend
     class Meta:
         model = Usuario
-        fields = ['id', 'first_name', 'last_name', 'email', 'curp', 'telefono', 'fotografia', 'huella_digital', 'is_staff', 'cargo_id']
+        fields = ['id', 'first_name', 'last_name', 'email', 'curp', 'telefono', 'fotografia', 'huella_digital', 'is_staff', 'is_active', 'cargo_id']
         
 
     def create(self, validated_data):
@@ -88,11 +88,28 @@ class UsuarioSerializer(serializers.ModelSerializer):
             
         return user_instance
 
+    def update(self, instance, validated_data):
+        cargo_id = validated_data.pop('cargo_id', None)
+        with transaction.atomic():
+            instance = super().update(instance, validated_data)
+            if cargo_id is not None:
+                try:
+                    cargo_real = Cargo.objects.get(id=cargo_id)
+                    # Obtener o crear el registro de Empleado y actualizar su cargo
+                    empleado, created = Empleado.objects.get_or_create(usuario=instance, defaults={'cargo': cargo_real})
+                    if not created:
+                        empleado.cargo = cargo_real
+                        empleado.save()
+                except Cargo.DoesNotExist:
+                    raise serializers.ValidationError({"cargo_id": "El cargo especificado no existe."})
+        return instance
+
 # Creando el READ/WRITE DE cliente Serializer
 class ClienteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cliente
         fields = [
+            'id',
             'nombres',
             'apellido_paterno',
             'apellido_materno',
@@ -105,10 +122,11 @@ class ClienteSerializer(serializers.ModelSerializer):
             'codigo_cliente',
             'estatus'
         ]
-        read_only_fields = ['codigo_cliente','estatus']
+        read_only_fields = ['codigo_cliente']
         
 class EmpleadoReadSerializer(serializers.ModelSerializer):
     usuario = UsuarioSerializer(read_only=True)
+    cargo = CargoSerializer(read_only=True)
     class Meta: 
         model = Empleado
         fields = '__all__'
