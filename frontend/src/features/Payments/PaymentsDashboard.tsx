@@ -1,5 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { BuscadorSocio } from '../../components/BuscadorSocio';
+import { PlanesReciclados } from '../../components/PlanesReciclados';
+import { MetodoPago } from '../../components/MetodoPago';
+import { CheckboxDescuento } from '../../components/CheckboxDescuento';
+import { InputDescuento } from '../../components/InputDescuento';
 
 interface Transaction {
   folio: string;
@@ -26,6 +31,8 @@ export const PaymentsDashboard = () => {
   // Modal state
   const [plan, setPlan] = useState<'Basic' | 'Pro' | 'Platinum'>('Pro');
   const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'Transfer'>('Transfer');
+  const [applyDiscount, setApplyDiscount] = useState(false);
+  const [discountValue, setDiscountValue] = useState(0.2);
 
   useEffect(() => {
     if (location.state?.autoOpenModal && location.state?.socioId) {
@@ -127,54 +134,39 @@ export const PaymentsDashboard = () => {
             
             <div className="flex-1 overflow-y-auto p-8 space-y-8">
               {/* Buscador de Socio */}
-              <div>
-                <label className="text-sm font-bold text-gray-700 mb-2 block">1. Id Socio</label>
-                <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">search</span>
-                  <input 
-                    type="text" 
-                    value={socioSearch}
-                    onChange={(e) => setSocioSearch(e.target.value)}
-                    placeholder="ID o Nombre del socio..." 
-                    className="w-full py-3 pl-10 pr-4 bg-surface-container-lowest border rounded-xl outline-none focus:ring-2 focus:ring-primary" 
-                  />
-                </div>
-              </div>
+              <BuscadorSocio 
+                value={socioSearch} 
+                onChange={setSocioSearch} 
+              />
 
               {/* Planes Reciclados */}
-              <div>
-                <label className="text-sm font-bold text-gray-700 mb-2 block">2. Seleccionar Plan</label>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {['Basic', 'Pro', 'Platinum'].map((p) => (
-                    <div 
-                      key={p}
-                      onClick={() => setPlan(p as any)}
-                      className={`p-4 rounded-xl cursor-pointer border-2 transition-all ${plan === p ? 'border-primary bg-primary/5' : 'border-outline-variant/20 hover:border-primary/50'}`}
-                    >
-                      <p className="font-bold">{p}</p>
-                      <p className="text-xl font-black">${p === 'Basic' ? '45' : p === 'Pro' ? '75' : '120'}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <PlanesReciclados 
+                selectedPlan={plan} 
+                onChange={(p) => setPlan(p as any)} 
+              />
 
               {/* Método de Pago */}
-              <div>
-                <label className="text-sm font-bold text-gray-700 mb-2 block">3. Método de Pago</label>
-                <div className="flex gap-4">
-                   <button 
-                    onClick={() => setPaymentMethod('Cash')}
-                    className={`flex-1 py-3 rounded-xl border-2 font-bold transition-all ${paymentMethod === 'Cash' ? 'border-primary bg-primary/5 text-primary' : 'border-outline-variant/20 hover:border-primary/50'}`}
-                   >
-                     Efectivo
-                   </button>
-                   <button 
-                    onClick={() => setPaymentMethod('Transfer')}
-                    className={`flex-1 py-3 rounded-xl border-2 font-bold transition-all ${paymentMethod === 'Transfer' ? 'border-primary bg-primary/5 text-primary' : 'border-outline-variant/20 hover:border-primary/50'}`}
-                   >
-                     Transferencia
-                   </button>
-                </div>
+              <MetodoPago 
+                selectedMethod={paymentMethod} 
+                onChange={(m) => setPaymentMethod(m as any)} 
+              />
+
+              {/* Descuentos (Checkbox y Input del número que tendrá el .2 = 20%) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-outline-variant/10">
+                <CheckboxDescuento 
+                  checked={applyDiscount} 
+                  onChange={setApplyDiscount} 
+                  label="Descuento Especial"
+                  description="Aplicar un porcentaje de descuento al cobro actual"
+                />
+                
+                {applyDiscount && (
+                  <InputDescuento 
+                    value={discountValue} 
+                    onChange={setDiscountValue} 
+                    label="Porcentaje de Descuento"
+                  />
+                )}
               </div>
             </div>
 
@@ -182,7 +174,7 @@ export const PaymentsDashboard = () => {
               <button onClick={() => setIsModalOpen(false)} className="px-6 py-3 font-bold text-gray-500 hover:text-gray-800 transition-colors">Cancelar</button>
               <button onClick={() => { setIsModalOpen(false); navigate('/recibo'); }} className="bg-primary text-on-primary px-8 py-3 rounded-xl font-bold flex items-center gap-2 hover:opacity-90">
                 <span className="material-symbols-outlined">payments</span>
-                Procesar Pago
+                Procesar Pago ({applyDiscount ? `$${((plan === 'Basic' ? 45 : plan === 'Pro' ? 75 : 120) * (1 - discountValue)).toFixed(2)}` : `$${plan === 'Basic' ? 45 : plan === 'Pro' ? 75 : 120}`})
               </button>
             </div>
           </div>
