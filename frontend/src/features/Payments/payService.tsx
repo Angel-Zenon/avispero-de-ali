@@ -1,0 +1,43 @@
+import { api } from "../../api/axios";
+
+export interface CrearNuevaMembresiaPagoDTO{
+    cliente_id : number;
+    tipo_membresia_id : number;
+    descuento : boolean;
+    porcentaje_descuento: number;
+    metodo_pago_id : number;
+}
+
+export interface RegistrarRenovacionPagoDTO { // para pagar membresia ya existente 
+    membresia: number;
+    metodo_pago :  number;
+}
+
+export interface ActualizarMembresiaPagoDTO {
+    tipo_membresia_id : number;
+    metodo_pago_id : number
+}
+
+export const paysService = {
+    crearMembresiaConPago: async (payload: CrearNuevaMembresiaPagoDTO): Promise<any> => {
+        // Apunta al ViewSet o endpoint coordinado que creamos en Django
+        const response = await api.post('/pays/membresias/', payload);
+        return response.data;
+    },
+
+    /**
+     * Registra un pago de renovación para una membresía que ya existe.
+     * Modifica de forma automática la fecha de vencimiento un mes más en el Backend.
+     */
+    registrarRenovacion: async (payload: RegistrarRenovacionPagoDTO): Promise<any> => {
+        // Apunta al ViewSet que maneja tu PagoMembresiaWriteSerializer
+        const response = await api.post('/pays/pagos-de-membresias/', payload);
+        return response.data;
+    },
+
+    actualizarMembresiaConPago: async (id: number | string, payload: ActualizarMembresiaPagoDTO): Promise<any> => {
+        // Apunta al ViewSet de 
+        const response = await api.post(`/pays/membresias/${id}/cambiar-plan/`, payload);
+        return response.data;
+    }
+}
