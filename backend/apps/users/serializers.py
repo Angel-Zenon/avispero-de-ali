@@ -4,7 +4,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.db import transaction
 from django.core.mail import send_mail
 from django.utils.crypto import get_random_string
-
+from django.conf import settings
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     """
     USUARIOS:
@@ -81,11 +81,11 @@ class UsuarioSerializer(serializers.ModelSerializer):
             """
             
             send_mail(
-                asunto,
-                mensaje,
-                None, 
-                [user_instance.email],
-                fail_silently=False,
+                subject=asunto,
+                message=mensaje,
+                from_email=settings.DEFAULT_FROM_EMAIL, # Lee automáticamente el remitente del settings/.env
+                recipient_list=[user_instance.email],  # Correo del empleado recién creado
+                fail_silently=False, # Si falla Google, tirará una excepción para saberlo en desarrollo
             )
             
         return user_instance
