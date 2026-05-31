@@ -17,12 +17,14 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         """Funcion para añadir a el token el cargo del usuario"""
         token = super().get_token(user)
         
-        nombre_cargo = "Invitado" 
-        if hasattr(user, 'empleado'):
-            empleado = user.empleado
-            if empleado.cargo:
-                nombre_cargo = empleado.cargo.nombre.lower().strip()
-        # agregamos el rol de la base de datos en el payload del JWT
+        CARGO_ROL = {
+            'supervisor': 'supervisor',
+            'recepcionista': 'operativo',
+            'ejecutivo': 'ejecutivo',
+        }
+        nombre_cargo = "invitado"
+        if hasattr(user, 'empleado') and user.empleado.cargo:
+            nombre_cargo = CARGO_ROL.get(user.empleado.cargo.nombre.lower().strip(), 'invitado')
         token['rol'] = nombre_cargo
         token['is_staff'] = user.is_staff 
         

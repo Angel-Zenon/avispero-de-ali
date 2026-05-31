@@ -1,6 +1,7 @@
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import { Login } from './features/auth/views/Login';
 import { PasswordRecovery } from './features/auth/views/PasswordRecovery';
+import { NuevaContrasena } from './features/auth/views/NuevaContrasena';
 import { AccessControl } from './features/Access/AccessControl';
 import { MembersDashboard } from './features/Members/MembersDashboard';
 import { Registro } from './features/Members/Registro';
@@ -11,6 +12,7 @@ import { AdminStaffManager } from './features/Personal/AdminStaffManager';
 import { AdminLayout } from './components/AdminLayout';
 import { MainLayout } from './components/MainLayout';
 import { PaymentsDashboard } from './features/Payments/PaymentsDashboard';
+import { NuevoPago } from './features/Payments/NuevoPago';
 import { StaffDashboard } from './features/Personal/StaffDashboard';
 import { StaffRegistration } from './features/Personal/StaffRegistration';
 import { Settings } from './features/Settings/Settings';
@@ -29,6 +31,10 @@ const router = createBrowserRouter([
   {
     path: "/password-recovery",
     element: <PasswordRecovery />,
+  },
+  {
+    path: "/nueva-contrasena",
+    element: <NuevaContrasena />,
   },
   {
     
@@ -57,6 +63,7 @@ const router = createBrowserRouter([
           { path: "members", element: <MembersDashboard /> },
           { path: "registro", element: <Registro /> },
           { path: "pagos", element: <PaymentsDashboard /> },
+          { path: "pagos/nuevo", element: <NuevoPago /> },
           { path: "personal", element: <StaffDashboard /> },
           { path: "personal/nuevo", element: <StaffRegistration /> },
           { path: "recibo", element: <Recibo /> },

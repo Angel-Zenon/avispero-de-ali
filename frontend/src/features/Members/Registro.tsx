@@ -21,8 +21,10 @@ export const Registro = () => {
     enfermedades: ''
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [generalError, setGeneralError] = useState('');
 
   const validateForm = () => {
+    setGeneralError('');
     const newErrors: Record<string, string> = {};
     const textRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/;
     // Permite formato +52 123 456 7890 o 1234567890
@@ -65,7 +67,12 @@ export const Registro = () => {
     else if (!phoneRegex.test(formData.telefonoEmergencia)) newErrors.telefonoEmergencia = "Formato de teléfono de emergencia inválido";
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    const hayErrores = Object.keys(newErrors).length > 0;
+    if (hayErrores) {
+      setGeneralError('Revisa los campos marcados en rojo antes de continuar.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    return !hayErrores;
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -100,23 +107,39 @@ export const Registro = () => {
         enfermedades: formData.enfermedades
       });
 
-      alert("¡Cliente registrado exitosamente!");
-
-      // Éxito: Navegar a pagos con el modal abierto y autocompletando el Id Socio
-      navigate('/pagos', {
-        state: {
-          autoOpenModal: true,
-          socioId: nuevoCliente.codigo_cliente
-        }
+      navigate('/pagos/nuevo', {
+        state: { socioId: nuevoCliente.codigo_cliente }
       });
 
     } catch (error: any) {
-      if (error.response && error.response.data) {
-        // Django devuelve respuestas como {"curp": ["Este campo es único"]}
-        // Mapea esto a tus estados de error locales de la UI
-        setErrors(error.response.data);
+      const data = error.response?.data;
+      if (data && typeof data === 'object') {
+        // Mapear errores de campo de Django a los nombres del formulario
+        const fieldMap: Record<string, string> = {
+          curp: 'curp',
+          nombres: 'nombre',
+          apellido_paterno: 'apellidoPaterno',
+          apellido_materno: 'apellidoMaterno',
+          fecha_nacimiento: 'fechaNacimiento',
+          telefono: 'telefono',
+          correo_electronico: 'correo',
+          telefono_emergencia: 'telefonoEmergencia',
+          enfermedades: 'enfermedades',
+        };
+        const mappedErrors: Record<string, string> = {};
+        let mensajeGeneral = '';
+        for (const [key, value] of Object.entries(data)) {
+          const formKey = fieldMap[key];
+          const msg = Array.isArray(value) ? value[0] : String(value);
+          if (formKey) mappedErrors[formKey] = msg;
+          else mensajeGeneral += msg + ' ';
+        }
+        setErrors(mappedErrors);
+        setGeneralError(mensajeGeneral || (Object.keys(mappedErrors).length ? 'Revisa los campos marcados.' : 'Error al registrar el cliente.'));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
-        alert("Error crítico en el servidor al intentar registrar al cliente.");
+        setGeneralError('Error de conexión con el servidor. Intenta de nuevo.');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     } finally {
       setIsLoading(false);
@@ -174,6 +197,12 @@ export const Registro = () => {
           {/* Columna Izquierda: Formulario (Ocupa 7 de 12 espacios) */}
           <div className="lg:col-span-9">
             <div className="bg-white rounded-xl p-10 shadow-lg border border-gray-100">
+              {generalError && (
+                <div className="mb-6 flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm font-medium">
+                  <span className="material-symbols-outlined text-red-500 text-xl">error</span>
+                  {generalError}
+                </div>
+              )}
               <form className="space-y-6" onSubmit={handleRegister}>
 
                 {/* Campo CURP */}

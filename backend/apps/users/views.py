@@ -1,17 +1,19 @@
 import os
+import random
+import string
 from rest_framework import viewsets
-from .models import Usuario, Cliente, Empleado, Cargo
+from .models import Usuario, Cliente, Empleado, Cargo, PasswordResetToken
 from .serializers import UsuarioSerializer, ClienteSerializer, EmpleadoReadSerializer, EmpleadoWriteSerializer, CargoSerializer, CustomTokenObtainPairSerializer
 from .permissions import IsAdministrador, IsRecepcionista
 from rest_framework.decorators import action
-# Modulos necesarios para validar la curp: 
 import requests
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from .utils import obtener_fecha_nacimiento, validar_curp
 from rest_framework_simplejwt.views import TokenObtainPairView
+from django.core.mail import send_mail
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
@@ -54,6 +56,80 @@ class EmpleadoViewSet(viewsets.ModelViewSet) :
             # Si es una accion de escrituroa (POST, PUT, PATCH)
             return EmpleadoWriteSerializer
         return EmpleadoReadSerializer
+
+CONTRASENA_TEMPORAL = 'Avispero2024'
+
+class RecuperarContrasenaView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = request.data.get('email', '').strip().lower()
+        if not email:
+            return Response({'error': 'El correo es requerido.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            usuario = Usuario.objects.get(email=email)
+        except Usuario.DoesNotExist:
+            return Response({'error': 'No existe ninguna cuenta con ese correo.'}, status=status.HTTP_404_NOT_FOUND)
+
+        usuario.set_password(CONTRASENA_TEMPORAL)
+        usuario.save()
+
+        token_obj = PasswordResetToken.objects.create(usuario=usuario)
+        enlace = f'http://localhost:5173/nueva-contrasena?token={token_obj.token}'
+
+        nombre = usuario.first_name or 'Usuario'
+        cuerpo = (
+            f"Hola {nombre},\n\n"
+            f"Recibimos una solicitud para restablecer tu acceso al sistema El Avispero de Ali.\n\n"
+            f"Hemos restablecido tu contrasena temporalmente. Para establecer tu nueva contrasena, haz clic en el siguiente enlace:\n\n"
+            f"{enlace}\n\n"
+            f"Este enlace estara disponible durante 1 hora.\n\n"
+            f"Si no solicitaste este cambio, contacta a tu administrador.\n\n"
+            f"Saludos,\n"
+            f"El Avispero de Ali"
+        )
+
+        send_mail(
+            subject='Restablecimiento de contrasena - El Avispero de Ali',
+            message=cuerpo,
+            from_email=None,
+            recipient_list=[email],
+            fail_silently=False,
+        )
+
+        return Response({'message': 'Correo enviado. Revisa tu bandeja de entrada.'}, status=status.HTTP_200_OK)
+
+
+class NuevaContrasenaView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        token_str = request.data.get('token', '').strip()
+        nueva = request.data.get('nueva_contrasena', '').strip()
+
+        if not token_str or not nueva:
+            return Response({'error': 'Token y nueva contraseña son requeridos.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if len(nueva) < 6:
+            return Response({'error': 'La contraseña debe tener al menos 6 caracteres.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            token_obj = PasswordResetToken.objects.select_related('usuario').get(token=token_str)
+        except PasswordResetToken.DoesNotExist:
+            return Response({'error': 'El enlace no es válido.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not token_obj.esta_vigente():
+            token_obj.delete()
+            return Response({'error': 'El enlace expiró. Solicita uno nuevo.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        usuario = token_obj.usuario
+        usuario.set_password(nueva)
+        usuario.save()
+        token_obj.delete()
+
+        return Response({'message': 'Contraseña actualizada correctamente.'}, status=status.HTTP_200_OK)
+
 
 # Vista para validar la curp que solicita el cliente (react)
 class ValidarCurpView(APIView) :
