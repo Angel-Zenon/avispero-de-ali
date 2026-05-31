@@ -12,7 +12,8 @@ def crear_datos_iniciales(apps, schema_editor):
         nombre="Mensual",
         defaults={
             "descripcion": "Acceso total a las instalaciones durante 30 días naturales.",
-            "monto": 500.00
+            "monto": 500.00,
+            "duracion_dias" : 30
         }
     )
     
@@ -20,7 +21,8 @@ def crear_datos_iniciales(apps, schema_editor):
         nombre="Semestral",
         defaults={
             "descripcion": "Acceso total a las instalaciones durante 6 meses con descuento incluido.",
-            "monto": 2500.00
+            "monto": 2500.00,
+            "duracion_dias" : 180
         }
     )
     
@@ -28,7 +30,8 @@ def crear_datos_iniciales(apps, schema_editor):
         nombre="Anual",
         defaults={
             "descripcion": "Acceso total a las instalaciones durante 1 año completo. La opción más rentable.",
-            "monto": 4500.00
+            "monto": 4500.00,
+            "duracion_dias" : 365
         }
     )
 
@@ -53,7 +56,7 @@ def eliminar_datos_iniciales(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('pays', '0001_initial'),
+        ('pays', '0003_tipomembresia_duracion_dias'),
     ]
 
     operations = [

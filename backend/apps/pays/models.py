@@ -17,9 +17,12 @@ class TipoMembresia(models.Model):
     nombre = models.CharField(max_length=30)
     descripcion = models.TextField() 
     monto = models.DecimalField(max_digits=10, decimal_places=2)
-    
+    duracion_dias = models.PositiveIntegerField(
+        default=30, 
+        help_text="Número de días de vigencia que aporta este tipo de membresía"
+    )
     def __str__(self):
-        return self.nombre
+        return f"{self.nombre} ({self.duracion_dias} días)"
     
 class Membresia(models.Model):
     tipo_membresia = models.ForeignKey(TipoMembresia, on_delete=models.PROTECT)
