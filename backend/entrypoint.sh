@@ -30,9 +30,9 @@ cargo_supervisor, created_sup = Cargo.objects.get_or_create(
 )
 if created_sup: print("Cargo 'Supervisor' creado.")
 
-# Cargo: Recepcionista
+# Cargo: Operativo
 cargo_recepcionista, created_rec = Cargo.objects.get_or_create(
-    nombre="Recepcionista",
+    nombre="Operativo",
     defaults={
         "descripcion": "Encargado de la atención al cliente, registro de asistencias y recepción.",
         "salario": 8000.00  # Ajusta el salario según los requerimientos de tu negocio
