@@ -4,8 +4,8 @@ from django.utils import timezone
 from datetime import timedelta
 
 # Función para calcular los 30 días de vigencia dinámicamente
-def fecha_vencimiento_default(delta_time):
-    return timezone.now().date() + timedelta(days=delta_time)
+def fecha_vencimiento_default():
+    return timezone.now().date()
 
 class MetodoPago(models.Model):
     nombre = models.CharField(max_length=30)
@@ -52,24 +52,28 @@ class PagoMembresia(models.Model):
     monto_cobrado = models.DecimalField(max_digits=10, decimal_places=2, blank=True)
 
     def save(self, *args, **kwargs):
-        # Al guardar, automaticamente se hace el descuento
         if not self.monto_cobrado:
             monto_base = self.membresia.tipo_membresia.monto
             if self.membresia.descuento:
-                # Calculamos el precio real (Monto base - Descuento)
                 descuento_aplicado = monto_base * self.membresia.porcentaje_descuento
                 self.monto_cobrado = monto_base - descuento_aplicado
             else:
                 self.monto_cobrado = monto_base
-        
-        # si la membresia venció, el dia de vencimiento se toma apartir de hoy
-        fecha_vencimiento = self.membresia.fecha_vencimiento
+                
+        instancia_membresia = self.membresia
+        fecha_vencimiento_actual = instancia_membresia.fecha_vencimiento
         hoy = timezone.now().date()
-        # todo actualizar fecha vencimiento de acuerdo a el plan.
-        if  fecha_vencimiento <  hoy : self.membresia.fecha_vencimiento = fecha_vencimiento_default();
-        else : self.membresia.fecha_vencimiento += timedelta(days=30)
-        self.membresia.save()
-        super().save(*args, **kwargs)
+        dias_a_sumar = instancia_membresia.tipo_membresia.duracion_dias
+        
+        if fecha_vencimiento_actual < hoy:
+            # CASO A: Si ya venció, sus nuevos días de acceso cuentan a partir de HOY
+            instancia_membresia.fecha_vencimiento = hoy + timedelta(days=dias_a_sumar)
+        else:
+            # CASO B: Si aún está vigente, se le acumulan los días a partir de su fecha de vencimiento actual
+            instancia_membresia.fecha_vencimiento = fecha_vencimiento_actual + timedelta(days=dias_a_sumar)
+        
+        instancia_membresia.save() # Hace UPDATE en la tabla Membresia
+        super().save(*args, **kwargs) # Hace INSERT en la tabla PagoMembresia
 
     def __str__(self):
         return f"Pago de {self.monto_cobrado} el {self.fecha_pago}"
