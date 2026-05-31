@@ -1,4 +1,4 @@
-¿from rest_framework import viewsets, status
+from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -7,6 +7,7 @@ from .serializers import (
     TipoMembresiaSerializer,
     MembresiaReadSerializer,
     MembresiaWriteSerializer,
+    MetodoPagoSerializer,
     RegistroNuevaMembresiaSerializer,
     PagoMembresiaReadSerializer,
     PagoMembresiaWriteSerializer,
@@ -31,15 +32,15 @@ class MembresiaViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_serializer_class(self):
-        
-        if self.action in ['create', 'update', 'partial_update']:
-            # Si es un metodo de escritura usaremos el WriteSerializer
+        if self.action == 'create':
             return RegistroNuevaMembresiaSerializer
-        return MembresiaReadSerializer # Si solo estan solicitando los datos 
+        elif self.action in ['update', 'partial_update']:
+            return MembresiaWriteSerializer
+        return MembresiaReadSerializer
     
     @action(detail=True, methods=['post'], url_path='cambiar-plan')
     def cambiar_plan(self, request, pk=None):
-        membresia = self.get_object() # Obtiene la membresía por su ID de la URL
+        membresia = self.get_object()
         
         serializer = CambiarPlanMembresiaSerializer(
             instance=membresia, 
@@ -49,7 +50,8 @@ class MembresiaViewSet(viewsets.ModelViewSet):
         
         if serializer.is_valid():
             serializer.save()
-            return Response({"message": "Plan actualizado y pago registrado con éxito."}, status=status.HTTP_200_OK)
+            # Devolvemos los datos actualizados pasándolos por el serializador de lectura
+            return Response(MembresiaReadSerializer(membresia).data, status=status.HTTP_200_OK)
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     
