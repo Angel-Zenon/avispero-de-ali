@@ -107,6 +107,8 @@ export const Registro = () => {
         enfermedades: formData.enfermedades
       });
 
+      alert("¡Cliente registrado exitosamente!");
+
       navigate('/pagos/nuevo', {
         state: { socioId: nuevoCliente.codigo_cliente }
       });
