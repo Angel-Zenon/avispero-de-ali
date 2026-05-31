@@ -288,7 +288,10 @@ export const MembersDashboard = () => {
                       </span>
                     </td>
                     <td className="p-6 text-center">
-                      <button className="bg-surface-variant p-2 rounded-lg hover:bg-primary hover:text-white transition-all opacity-0 group-hover:opacity-100">
+                      <button 
+                        onClick={() => navigate(`/members/editar/${member.id}`)}
+                        className="bg-surface-variant p-2 rounded-lg hover:bg-primary hover:text-white transition-all opacity-0 group-hover:opacity-100"
+                      >
                         <span className="material-symbols-outlined text-sm">edit</span>
                       </button>
                     </td>

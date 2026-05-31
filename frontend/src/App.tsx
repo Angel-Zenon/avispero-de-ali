@@ -4,6 +4,7 @@ import { PasswordRecovery } from './features/auth/views/PasswordRecovery';
 import { AccessControl } from './features/Access/AccessControl';
 import { MembersDashboard } from './features/Members/MembersDashboard';
 import { Registro } from './features/Members/Registro';
+import { EditClients } from './features/Members/EditClients';
 import { Pagos } from './features/Payments/Pagos';
 import { Recibo } from './features/Payments/Recibo';
 import { AdminStaffRegistration } from './features/Personal/AdminStaffRegistration';
@@ -13,6 +14,7 @@ import { MainLayout } from './components/MainLayout';
 import { PaymentsDashboard } from './features/Payments/PaymentsDashboard';
 import { StaffDashboard } from './features/Personal/StaffDashboard';
 import { StaffRegistration } from './features/Personal/StaffRegistration';
+import { EditStaff } from './features/Personal/EditStaff';
 import { Settings } from './features/Settings/Settings';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './features/auth/AuthContext';
@@ -56,9 +58,11 @@ const router = createBrowserRouter([
           { path: "access-control", element: <AccessControl /> },
           { path: "members", element: <MembersDashboard /> },
           { path: "registro", element: <Registro /> },
+          { path: "members/editar/:codigo", element: <EditClients /> },
           { path: "pagos", element: <PaymentsDashboard /> },
           { path: "personal", element: <StaffDashboard /> },
           { path: "personal/nuevo", element: <StaffRegistration /> },
+          { path: "personal/editar/:id", element: <EditStaff /> },
           { path: "recibo", element: <Recibo /> },
           { path: "settings", element: <Settings /> },
         ]
