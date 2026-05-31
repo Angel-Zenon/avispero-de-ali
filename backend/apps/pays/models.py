@@ -4,8 +4,8 @@ from django.utils import timezone
 from datetime import timedelta
 
 # Función para calcular los 30 días de vigencia dinámicamente
-def fecha_vencimiento_default():
-    return timezone.now().date() + timedelta(days=30)
+def fecha_vencimiento_default(delta_time):
+    return timezone.now().date() + timedelta(days=delta_time)
 
 class MetodoPago(models.Model):
     nombre = models.CharField(max_length=30)
@@ -38,7 +38,7 @@ class Membresia(models.Model):
     fecha_vencimiento = models.DateField(default=fecha_vencimiento_default)
 
     def __str__(self):
-        return f"Membresia {self.tipo_membresia.nombre} - Cliente ID: {self.cliente_id}"
+        return f"Membresia {self.tipo_membresia.nombre} - Cliente : {self.cliente} "
 
 
 class PagoMembresia(models.Model):
@@ -62,7 +62,7 @@ class PagoMembresia(models.Model):
         # si la membresia venció, el dia de vencimiento se toma apartir de hoy
         fecha_vencimiento = self.membresia.fecha_vencimiento
         hoy = timezone.now().date()
-        
+        # todo actualizar fecha vencimiento de acuerdo a el plan.
         if  fecha_vencimiento <  hoy : self.membresia.fecha_vencimiento = fecha_vencimiento_default();
         else : self.membresia.fecha_vencimiento += timedelta(days=30)
         self.membresia.save()

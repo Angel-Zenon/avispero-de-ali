@@ -5,32 +5,99 @@ import { PlanesReciclados } from '../../components/PlanesReciclados';
 import { MetodoPago } from '../../components/MetodoPago';
 import { CheckboxDescuento } from '../../components/CheckboxDescuento';
 import { InputDescuento } from '../../components/InputDescuento';
-
-const PLANES_MEMBRESIA = [
-  { id: 'mensual',    name: 'Mensual',    price: 500  },
-  { id: 'trimestral', name: 'Trimestral', price: 1500 },
-  { id: 'anual',      name: 'Anual',      price: 5500 },
-];
+import { paysService } from './payService';
+import type { TipoMembresiaDTO, MetodoPagoDTO } from './payService';
 
 export const NuevoPago = () => {
+  // Estados de datos dinámicos del Backend
+  const [listaPlanes, setListaPlanes] = useState<TipoMembresiaDTO[]>([]);
+  const [listaMetodos, setListaMetodos] = useState<MetodoPagoDTO[]>([]);
   const navigate = useNavigate();
   const location = useLocation();
-
   const [socioSearch, setSocioSearch] = useState('');
-  const [plan, setPlan] = useState('mensual');
-  const [paymentMethod, setPaymentMethod] = useState('Cash');
+  const [plan, setPlan] = useState<number | ''>(''); // aqui se guardara el tipo de mebresia
+  const [paymentMethod, setPaymentMethod] = useState<number | ''>('');
   const [applyDiscount, setApplyDiscount] = useState(false);
   const [discountValue, setDiscountValue] = useState(0.1);
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
+    const cargarCatalogos = async () => {
+      try {
+        const [planesData, metodosData] = await Promise.all( [
+          paysService.obtenerTiposMembresia(),
+          paysService.obtenerMetodosPago()
+        ]);
+
+        setListaPlanes(planesData);
+        setListaMetodos(metodosData);
+
+        if (planesData.length > 0) setPlan(planesData[0].id);
+        if (metodosData.length > 0) setPaymentMethod(metodosData[0].id)
+      } catch ( error ) {
+        console.log('Error al alimentar os catálogos de pago desde la bd:>> ', error);
+        alert("Error de red al cargar configuraciones financieras.");
+      }
+    }
+    cargarCatalogos();
     if (location.state?.socioId) {
       setSocioSearch(String(location.state.socioId));
     }
   }, [location]);
 
-  const precioBase = PLANES_MEMBRESIA.find(p => p.id === plan)?.price ?? 0;
+  const planesOpciones = listaPlanes.map(p => ({
+    id: String(p.id),
+    name: p.nombre,
+    price: parseFloat(p.monto)
+  }));
+
+  const metodosOpciones = listaMetodos.map(m => {
+    const isEfectivo = m.nombre.toLowerCase().includes('efectivo') || m.id === 1;
+    return {
+      id: String(m.id),
+      name: m.nombre,
+      description: isEfectivo ? 'Pago en mano al recepcionista' : 'Depósito o transferencia bancaria',
+      icon: isEfectivo ? 'payments' : 'account_balance'
+    };
+  });
+
+  const planActivo = listaPlanes.find(p => p.id === plan);
+  const precioBase = planActivo ? parseFloat(planActivo.monto) : 0;
   const total = applyDiscount ? precioBase * (1 - discountValue) : precioBase;
 
+  // funcion para registrar la nueva membresia y el cobro
+  const handleRegistrarCobro = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!socioSearch) return alert("Debes ingresar el ID del socio.");
+    if (!plan) return alert("Selecciona un plan de membresía.");
+    if (!paymentMethod) return alert("Selecciona un método de pago.");
+
+    setIsLoading(true);
+    try {
+      // armamos el payload con el DTO coordinado
+      await paysService.crearMembresiaConPago({
+        cliente_id: parseInt(socioSearch, 10), 
+        tipo_membresia_id: Number(plan),
+        descuento: applyDiscount,
+        porcentaje_descuento: applyDiscount ? discountValue : 0.00,
+        metodo_pago_id: Number(paymentMethod)
+      });
+
+      alert("Membresía dada de alta y pago inicial registrado correctamente.");
+      
+      // Limpiamos el historial de navegación para no repetir el proceso por accidente
+      window.history.replaceState({}, document.title);
+      
+      // Redirigimos al panel general de miembros o dashboard financiero
+      navigate('/pagos');
+
+    } catch (error: any) {
+      console.error("Error en la transacción coordinada:", error.response?.data);
+      alert("No se pudo procesar el alta financiera. Revisa la consola.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
   return (
     <div className="min-h-screen bg-surface-lowest animate-in fade-in duration-500">
 
@@ -53,8 +120,9 @@ export const NuevoPago = () => {
         </div>
       </div>
 
-      {/* Contenido principal */}
-      <div className="max-w-3xl mx-auto px-6 py-8 space-y-8 pb-36">
+      <form onSubmit={handleRegistrarCobro}>
+        {/* Contenido principal */}
+        <div className="max-w-3xl mx-auto px-6 py-8 space-y-8 pb-36">
 
         {/* Sección 1 */}
         <section className="bg-white rounded-2xl p-6 shadow-sm border border-outline-variant/10">
@@ -72,9 +140,9 @@ export const NuevoPago = () => {
             <h2 className="font-bold text-on-surface">Seleccionar Plan</h2>
           </div>
           <PlanesReciclados
-            selectedPlan={plan}
-            onChange={setPlan}
-            planes={PLANES_MEMBRESIA}
+            selectedPlan={String(plan)}
+            onChange={(val) => setPlan(val ? Number(val) : '')}
+            planes={planesOpciones}
             label=""
           />
         </section>
@@ -86,8 +154,9 @@ export const NuevoPago = () => {
             <h2 className="font-bold text-on-surface">Método de Pago</h2>
           </div>
           <MetodoPago
-            selectedMethod={paymentMethod}
-            onChange={setPaymentMethod}
+            selectedMethod={String(paymentMethod)}
+            onChange={(val) => setPaymentMethod(val ? Number(val) : '')}
+            methods={metodosOpciones}
             label=""
           />
         </section>
@@ -126,11 +195,11 @@ export const NuevoPago = () => {
           <div className="flex items-center gap-8">
             <div>
               <p className="text-[10px] font-black uppercase tracking-widest text-neutral-400">Plan</p>
-              <p className="font-bold text-on-surface capitalize">{plan}</p>
+              <p className="font-bold text-on-surface capitalize">{planActivo?.nombre || 'Mensual'}</p>
             </div>
             <div>
               <p className="text-[10px] font-black uppercase tracking-widest text-neutral-400">Método</p>
-              <p className="font-bold text-on-surface">{paymentMethod === 'Cash' ? 'Efectivo' : 'Transferencia'}</p>
+              <p className="font-bold text-on-surface">{listaMetodos.find(m => m.id === paymentMethod)?.nombre || 'Efectivo'}</p>    
             </div>
             <div>
               <p className="text-[10px] font-black uppercase tracking-widest text-neutral-400">Total a cobrar</p>
@@ -156,16 +225,18 @@ export const NuevoPago = () => {
               Cancelar
             </button>
             <button
-              onClick={() => navigate('/recibo')}
-              className="bg-primary text-on-primary px-8 py-3 rounded-2xl font-black text-sm flex items-center gap-2 hover:opacity-90 shadow-lg shadow-primary/30 transition-all hover:scale-105"
+              type="submit"
+              disabled={isLoading}
+              className="bg-primary text-on-primary px-8 py-3 rounded-2xl font-black text-sm flex items-center gap-2 hover:opacity-90 shadow-lg shadow-primary/30 transition-all hover:scale-105 disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-xl">point_of_sale</span>
-              Procesar Pago
+              {isLoading ? 'Procesando...' : 'Procesar Pago'}
             </button>
           </div>
 
         </div>
       </div>
+      </form>
 
     </div>
   );

@@ -18,6 +18,18 @@ export interface ActualizarMembresiaPagoDTO {
     metodo_pago_id : number
 }
 
+export interface TipoMembresiaDTO {
+    id: number;
+    nombre: string ;
+    descripcion : string ;
+    monto : string;
+}
+
+export interface MetodoPagoDTO {
+    id : number;
+    nombre : string;
+}
+
 export const paysService = {
     crearMembresiaConPago: async (payload: CrearNuevaMembresiaPagoDTO): Promise<any> => {
         // Apunta al ViewSet o endpoint coordinado que creamos en Django
@@ -38,6 +50,16 @@ export const paysService = {
     actualizarMembresiaConPago: async (id: number | string, payload: ActualizarMembresiaPagoDTO): Promise<any> => {
         // Apunta al ViewSet de 
         const response = await api.post(`/pays/membresias/${id}/cambiar-plan/`, payload);
+        return response.data;
+    },
+
+    obtenerTiposMembresia : async (): Promise<TipoMembresiaDTO[]> => {
+        const response = await api.get<TipoMembresiaDTO[]>('/pays/tipos-de-membresias/');
+        return response.data;
+    },
+
+    obtenerMetodosPago: async (): Promise<MetodoPagoDTO[]> => {
+        const response = await api.get<MetodoPagoDTO[]>('/pays/metodos-de-pago/'); // Ajusta el endpoint si tu router varía
         return response.data;
     }
 }

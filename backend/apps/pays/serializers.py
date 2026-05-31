@@ -1,3 +1,4 @@
+from apps.users.models import Cliente
 from rest_framework import serializers
 from .models import Membresia, PagoMembresia, MetodoPago, TipoMembresia
 from django.db import transaction
@@ -72,19 +73,22 @@ class PagoMembresiaWriteSerializer(serializers.ModelSerializer) :
         return super().create(validated_data)
 
 # Serialiadores para transacciones y operaciones del negocio 
-class RegistroNuevaMembresiaSerializer(serializers.ModelSerializer) : 
+class RegistroNuevaMembresiaSerializer(serializers.Serializer) : 
     """
         Serialzador que se encarga de dar de altaa una Nueva membresia asociada a un cliente, 
         y en la misma transacción se hace el pago de la membresia
     """
-    cliente_id = serializers.IntegerField()
-    tipo_membresia_id = serializers.IntegerField()
-    descuento = serializers.BooleanField(default=False)
-    porcentaje_descuento = serializers.DecimalField(max_digits=5, decimal_places=2, default=0.00)
-    metodo_pago_id = serializers.IntegerField()
+    cliente_id = serializers.IntegerField(write_only=True)
+    tipo_membresia_id = serializers.IntegerField(write_only=True)
+    descuento = serializers.BooleanField(default=False, write_only=True)
+    porcentaje_descuento = serializers.DecimalField(max_digits=5, decimal_places=2, default=0.00, write_only=True)
+    metodo_pago_id = serializers.IntegerField(write_only=True)
     
     def create(self, validated_data) :
-        cliente_id = validated_data['cliente_id']
+        # ! ACTUALIZAR POR QUE NOS ESTA MANDANDO EL CODIGO_CLIENTE Y NO CLIENTE ID, MAPERAR AL CLIENTE
+        codigo_cliente = validated_data['cliente_id']
+        cliente = Cliente.objects.get(codigo_cliente=codigo_cliente)
+        cliente_id = cliente.id
         tipo_membresia_id = validated_data['tipo_membresia_id']
         descuento = validated_data['descuento']
         porcentaje_descuento = validated_data['porcentaje_descuento']
@@ -115,6 +119,8 @@ class RegistroNuevaMembresiaSerializer(serializers.ModelSerializer) :
             )
         return nueva_membresia 
     
+    def to_representation(self, instance):
+        return MembresiaReadSerializer(instance, context=self.context).data
 class CambiarPlanMembresiaSerializer(serializers.Serializer):
     # Recibimos el nuevo plan y cómo va a pagar el cliente la nueva modalidad
     nuevo_tipo_membresia_id = serializers.IntegerField()
