@@ -89,6 +89,38 @@ else:
         empleado_admin.save()
         print("Se actualizó el cargo del Empleado 'admin' a Supervisor.")
 
+
+# ==========================================
+# 4. CREACIÓN DEL EMPLEADO IVAN (RECEPCIONISTA)
+# ==========================================
+user_ivan, created_ivan = User.objects.get_or_create(
+    email='ivanpazcruz6@gmail.com',
+    defaults={
+        'username': 'ivanpazcruz6',
+        'first_name': 'Ivan',
+        'last_name': 'Paz Cruz',
+        'curp': 'PACI000101HDFZZZ08',
+        'telefono': '0000000000',
+        'is_staff': False,
+        'is_superuser': False,
+    }
+)
+if created_ivan:
+    user_ivan.set_password('ivan1234')
+    user_ivan.save()
+    print("Usuario 'ivanpazcruz6@gmail.com' creado exitosamente.")
+elif not user_ivan.has_usable_password():
+    user_ivan.set_password('ivan1234')
+    user_ivan.save()
+    print("Contraseña de Ivan restaurada.")
+
+empleado_ivan, created_emp_ivan = Empleado.objects.get_or_create(
+    usuario=user_ivan,
+    defaults={'cargo': cargo_recepcionista}
+)
+if created_emp_ivan:
+    print("Ivan vinculado como Empleado con cargo Recepcionista.")
+
 END
 
 echo "Iniciando servidor de desarrollo..."

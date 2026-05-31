@@ -1,8 +1,10 @@
 from typing import Self
 import random
+import uuid
 from django.db import models
 from django.contrib.auth.models import AbstractUser
-from django.contrib.postgres.fields import ArrayField # Modulo para trabajar con arreglos en postgres
+from django.contrib.postgres.fields import ArrayField
+from django.utils import timezone
 
 
 def generar_codigo_unico_cliente() -> str:
@@ -87,9 +89,9 @@ class Cliente(models.Model):
 
 class Empleado(models.Model):
     usuario = models.OneToOneField(
-        Usuario, 
+        Usuario,
         on_delete=models.CASCADE,
-        primary_key=True # indicamos que el usuario será la pk
+        primary_key=True
     )
     cargo = models.ForeignKey(
         Cargo,
@@ -97,3 +99,15 @@ class Empleado(models.Model):
     )
     def __str__(self):
         return f'{self.usuario.first_name} {self.usuario.last_name} {self.cargo.nombre}'
+
+
+class PasswordResetToken(models.Model):
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='reset_tokens')
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    def esta_vigente(self):
+        return timezone.now() < self.creado_en + timezone.timedelta(hours=1)
+
+    def __str__(self):
+        return f'Token de {self.usuario.email}'

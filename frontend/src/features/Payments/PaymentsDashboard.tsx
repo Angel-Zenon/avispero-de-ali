@@ -1,10 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { BuscadorSocio } from '../../components/BuscadorSocio';
-import { PlanesReciclados } from '../../components/PlanesReciclados';
-import { MetodoPago } from '../../components/MetodoPago';
-import { CheckboxDescuento } from '../../components/CheckboxDescuento';
-import { InputDescuento } from '../../components/InputDescuento';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 interface Transaction {
   folio: string;
@@ -16,36 +11,23 @@ interface Transaction {
 }
 
 const MOCK_TRANSACTIONS: Transaction[] = [
-  { folio: 'TX-001', member: 'Irving Pérez', amount: 75.00, concept: 'Mensualidad Pro', method: 'Efectivo', date: '06 May 2026 10:30' },
-  { folio: 'TX-002', member: 'Maria Gonzalez', amount: 45.00, concept: 'Mensualidad Básica', method: 'Tarjeta', date: '06 May 2026 11:15' },
-  { folio: 'TX-003', member: 'Juan Camaney', amount: 20.00, concept: 'Visita', method: 'Efectivo', date: '06 May 2026 12:00' },
+  { folio: 'TX-001', member: 'Irving Pérez',    amount: 500.00, concept: 'Mensualidad',  method: 'Efectivo',      date: '06 May 2026 10:30' },
+  { folio: 'TX-002', member: 'Maria Gonzalez',  amount: 1500.00, concept: 'Trimestral', method: 'Transferencia', date: '06 May 2026 11:15' },
+  { folio: 'TX-003', member: 'Juan Camaney',    amount: 500.00, concept: 'Mensualidad',  method: 'Efectivo',      date: '06 May 2026 12:00' },
 ];
 
 export const PaymentsDashboard = () => {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [socioSearch, setSocioSearch] = useState('');
-  
-  // Modal state
-  const [plan, setPlan] = useState<'Basic' | 'Pro' | 'Platinum'>('Pro');
-  const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'Transfer'>('Transfer');
-  const [applyDiscount, setApplyDiscount] = useState(false);
-  const [discountValue, setDiscountValue] = useState(0.2);
 
-  useEffect(() => {
-    if (location.state?.autoOpenModal && location.state?.socioId) {
-      setIsModalOpen(true);
-      setSocioSearch(String(location.state.socioId));
-      
-      // Limpiamos el estado de navegación para evitar reaperturas al recargar la página
-      window.history.replaceState({}, document.title);
-    }
-  }, [location]);
+  const filtered = MOCK_TRANSACTIONS.filter(t =>
+    t.folio.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    t.member.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   return (
     <div className="p-8 space-y-8 bg-surface-lowest min-h-screen animate-in fade-in duration-700">
+
       {/* Header */}
       <div className="flex justify-between items-end">
         <div>
@@ -57,7 +39,7 @@ export const PaymentsDashboard = () => {
           </p>
         </div>
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => navigate('/pagos/nuevo')}
           className="bg-primary text-on-primary px-8 py-4 rounded-2xl font-black text-xs tracking-widest uppercase shadow-lg hover:scale-105 transition-all flex items-center space-x-3"
         >
           <span className="material-symbols-outlined">point_of_sale</span>
@@ -69,12 +51,12 @@ export const PaymentsDashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white p-6 rounded-3xl border border-outline-variant/10 shadow-sm">
           <p className="text-[10px] font-black text-neutral-400 tracking-widest uppercase">Total Recaudado Hoy</p>
-          <p className="text-4xl font-black text-on-surface mt-2">$140.00</p>
+          <p className="text-4xl font-black text-on-surface mt-2">$2,500.00</p>
           <p className="text-xs text-green-600 font-bold mt-1">3 transacciones</p>
         </div>
       </div>
 
-      {/* Historial de Transacciones */}
+      {/* Historial */}
       <div className="bg-white rounded-3xl shadow-xl border border-outline-variant/5 overflow-hidden flex flex-col min-h-[400px]">
         <div className="p-6 border-b border-outline-variant/10 flex justify-between items-center bg-surface-lowest/50">
           <div className="relative flex-1 min-w-[250px] max-w-md">
@@ -103,7 +85,7 @@ export const PaymentsDashboard = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/5">
-              {MOCK_TRANSACTIONS.filter(t => t.folio.includes(searchQuery) || t.member.toLowerCase().includes(searchQuery.toLowerCase())).map((tx) => (
+              {filtered.map((tx) => (
                 <tr key={tx.folio} className="hover:bg-surface-container-low transition-colors group">
                   <td className="p-6 text-sm text-neutral-500 font-mono">{tx.folio}</td>
                   <td className="p-6 font-bold text-on-surface">{tx.member}</td>
@@ -112,7 +94,10 @@ export const PaymentsDashboard = () => {
                   <td className="p-6 font-bold text-on-surface">${tx.amount.toFixed(2)}</td>
                   <td className="p-6 text-sm text-neutral-500">{tx.date}</td>
                   <td className="p-6 text-center">
-                    <button onClick={() => navigate('/recibo')} className="bg-surface-variant px-3 py-2 rounded-lg hover:bg-primary hover:text-white transition-all text-xs font-bold uppercase tracking-wider flex items-center gap-2 mx-auto">
+                    <button
+                      onClick={() => navigate('/recibo')}
+                      className="bg-surface-variant px-3 py-2 rounded-lg hover:bg-primary hover:text-white transition-all text-xs font-bold uppercase tracking-wider flex items-center gap-2 mx-auto"
+                    >
                       <span className="material-symbols-outlined text-sm">print</span> Imprimir
                     </button>
                   </td>
@@ -123,63 +108,6 @@ export const PaymentsDashboard = () => {
         </div>
       </div>
 
-      {/* Modal Nuevo Pago */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95">
-            <div className="p-6 border-b border-outline-variant/10 flex justify-between items-center">
-              <h2 className="text-2xl font-bold font-headline">Procesar Nuevo Cobro</h2>
-              <button onClick={() => setIsModalOpen(false)} className="material-symbols-outlined text-neutral-400 hover:text-on-surface transition-colors p-2 rounded-full hover:bg-surface-container-low">close</button>
-            </div>
-            
-            <div className="flex-1 overflow-y-auto p-8 space-y-8">
-              {/* Buscador de Socio */}
-              <BuscadorSocio 
-                value={socioSearch} 
-                onChange={setSocioSearch} 
-              />
-
-              {/* Planes Reciclados */}
-              <PlanesReciclados 
-                selectedPlan={plan} 
-                onChange={(p) => setPlan(p as any)} 
-              />
-
-              {/* Método de Pago */}
-              <MetodoPago 
-                selectedMethod={paymentMethod} 
-                onChange={(m) => setPaymentMethod(m as any)} 
-              />
-
-              {/* Descuentos (Checkbox y Input del número que tendrá el .2 = 20%) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-outline-variant/10">
-                <CheckboxDescuento 
-                  checked={applyDiscount} 
-                  onChange={setApplyDiscount} 
-                  label="Descuento Especial"
-                  description="Aplicar un porcentaje de descuento al cobro actual"
-                />
-                
-                {applyDiscount && (
-                  <InputDescuento 
-                    value={discountValue} 
-                    onChange={setDiscountValue} 
-                    label="Porcentaje de Descuento"
-                  />
-                )}
-              </div>
-            </div>
-
-            <div className="p-6 border-t border-outline-variant/10 bg-surface-lowest flex justify-end gap-4">
-              <button onClick={() => setIsModalOpen(false)} className="px-6 py-3 font-bold text-gray-500 hover:text-gray-800 transition-colors">Cancelar</button>
-              <button onClick={() => { setIsModalOpen(false); navigate('/recibo'); }} className="bg-primary text-on-primary px-8 py-3 rounded-xl font-bold flex items-center gap-2 hover:opacity-90">
-                <span className="material-symbols-outlined">payments</span>
-                Procesar Pago ({applyDiscount ? `$${((plan === 'Basic' ? 45 : plan === 'Pro' ? 75 : 120) * (1 - discountValue)).toFixed(2)}` : `$${plan === 'Basic' ? 45 : plan === 'Pro' ? 75 : 120}`})
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
