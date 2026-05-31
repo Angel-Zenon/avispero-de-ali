@@ -13,21 +13,17 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     Rol Operativo (Recepcionista)
     """
     @classmethod
-    def get_token(cls, user): 
-        """Funcion para añadir a el token el cargo del usuario"""
+    def get_token(cls, user):
+        
         token = super().get_token(user)
-        
-        CARGO_ROL = {
-            'supervisor': 'supervisor',
-            'recepcionista': 'operativo',
-            'ejecutivo': 'ejecutivo',
-        }
-        nombre_cargo = "invitado"
-        if hasattr(user, 'empleado') and user.empleado.cargo:
-            nombre_cargo = CARGO_ROL.get(user.empleado.cargo.nombre.lower().strip(), 'invitado')
-        token['rol'] = nombre_cargo
-        token['is_staff'] = user.is_staff 
-        
+        try:
+            if hasattr(user, 'empleado') and user.empleado.cargo:
+                token['rol'] = user.empleado.cargo.nombre.lower()
+            else:
+                token['rol'] = 'cliente' # Por si un cliente intenta loguearse
+        except Exception:
+            token['rol'] = 'operativo' # Valor por defecto seguro para evitar caídas
+
         return token
 
 class CargoSerializer(serializers.ModelSerializer) :

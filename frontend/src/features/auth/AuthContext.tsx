@@ -19,21 +19,26 @@ interface AuthContextType {
   logout: () => void; 
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export interface CargoDTO {
+  id: number;
+  nombre: string;
+}
 
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [cargos, setCargos] = useState<any[]>(['Supervisor', 'Operativo', 'Entrenador']);
+  const [cargos, setCargos] = useState<CargoDTO[]>([]);
 
   const loadCargos = async () => {
     try {
-      const response = await api.get<string[]>('/users/cargos/');
+      // Especificamos que la API nos devuelve un array de objetos CargoDTO
+      const response = await api.get<CargoDTO[]>('/users/cargos/');
       if (response.data && Array.isArray(response.data)) {
         setCargos(response.data);
       }
     } catch (error) {
-      console.warn("No se pudieron cargar los cargos del servidor, usando locales.", error);
+      console.warn("No se pudieron cargar los cargos del servidor.", error);
     }
   };
 

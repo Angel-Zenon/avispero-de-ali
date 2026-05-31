@@ -1,10 +1,7 @@
 import os
-import random
-import string
 from rest_framework import viewsets
 from .models import Usuario, Cliente, Empleado, Cargo, PasswordResetToken
 from .serializers import UsuarioSerializer, ClienteSerializer, EmpleadoReadSerializer, EmpleadoWriteSerializer, CargoSerializer, CustomTokenObtainPairSerializer
-from .permissions import IsAdministrador, IsRecepcionista
 from rest_framework.decorators import action
 import requests
 from rest_framework.views import APIView
@@ -23,12 +20,12 @@ class CargoViewSet(viewsets.ModelViewSet):
     queryset = Cargo.objects.all()
     serializer_class = CargoSerializer
     # Solo un administrador puede hacer operaciones con los Cargos(puestos) de trabajo
-    permission_classes = [IsAdministrador]
+    permission_classes = [IsAuthenticated]
 
 class UsuarioViewSet(viewsets.ModelViewSet) :
     queryset = Usuario.objects.all()
     serializer_class = UsuarioSerializer
-    permission_classes = [IsAdministrador]
+    permission_classes = [IsAuthenticated]
     
     @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated])
     def me(self, request):
@@ -46,7 +43,7 @@ class UsuarioViewSet(viewsets.ModelViewSet) :
 class ClienteViewSet(viewsets.ModelViewSet):
     queryset = Cliente.objects.all() 
     serializer_class = ClienteSerializer
-    permission_classes = [IsRecepcionista]
+    permission_classes = [IsAuthenticated]
     lookup_field = 'codigo_cliente'
 
     def update(self, request, *args, **kwargs):
@@ -68,7 +65,7 @@ class ClienteViewSet(viewsets.ModelViewSet):
         return super().update(request, *args, **kwargs)
 class EmpleadoViewSet(viewsets.ModelViewSet) :
     queryset = Empleado.objects.select_related('usuario', 'cargo').all()
-    permission_classes = [IsAdministrador]
+    permission_classes = [IsAuthenticated]
 
     def get_serializer_class(self) :
         if self.action in ['create', 'update', 'partial_update'] :
