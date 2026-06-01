@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { BuscadorSocio } from "../../components/BuscadorSocio";
 import { MetodoPago } from "../../components/MetodoPago";
-import type{ RegistrarRenovacionPagoDTO } from "./payService"; 
+import type { RegistrarRenovacionPagoDTO, MetodoPagoDTO } from "./payService"; 
 import { paysService } from "./payService";
 
 const PLANES_MEMBRESIA = [
@@ -55,7 +55,8 @@ export const PaymentsDashboard = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [socioSearch, setSocioSearch] = useState("");
     const [plan] = useState("mensual");
-    const [paymentMethod, setPaymentMethod] = useState("Cash");
+    const [paymentMethod, setPaymentMethod] = useState<number | "">("");
+    const [listaMetodos, setListaMetodos] = useState<MetodoPagoDTO[]>([]);
     const [applyDiscount, setApplyDiscount] = useState(false);
     const [discountValue, setDiscountValue] = useState(0.1);
     
@@ -73,6 +74,34 @@ export const PaymentsDashboard = () => {
     const [montoTotal, setMontoTotal] = useState<number>(0);
     const [isSearchingSocio, setIsSearchingSocio] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+
+    // Cargar catálogo de métodos de pago desde el backend
+    useEffect(() => {
+        const cargarMetodos = async () => {
+            try {
+                const metodosData = await paysService.obtenerMetodosPago();
+                setListaMetodos(metodosData);
+                if (metodosData.length > 0) {
+                    setPaymentMethod(metodosData[0].id);
+                }
+            } catch (error) {
+                console.error("Error al cargar métodos de pago:", error);
+            }
+        };
+        cargarMetodos();
+    }, []);
+
+    const metodosOpciones = listaMetodos.map((m) => {
+        const isEfectivo = m.nombre.toLowerCase().includes("efectivo") || m.id === 1;
+        return {
+            id: String(m.id),
+            name: m.nombre,
+            description: isEfectivo
+                ? "Pago en mano al recepcionista"
+                : "Depósito o transferencia bancaria",
+            icon: isEfectivo ? "payments" : "account_balance",
+        };
+    });
 
     const resetModal = () => {
         setIsModalOpen(false);
@@ -359,8 +388,9 @@ export const PaymentsDashboard = () => {
                                     </h3>
                                 </div>
                                 <MetodoPago
-                                    selectedMethod={paymentMethod}
-                                    onChange={setPaymentMethod}
+                                    selectedMethod={String(paymentMethod)}
+                                    onChange={(val) => setPaymentMethod(val ? Number(val) : "")}
+                                    methods={metodosOpciones}
                                     label=""
                                 />
                             </section>
@@ -377,16 +407,16 @@ export const PaymentsDashboard = () => {
                                     <div className="flex items-center gap-2">
                                         <p className="text-2xl font-black text-on-surface text-black">
                                             $
-                                            {total.toLocaleString("es-MX", {
+                                            {montoTotal.toLocaleString("es-MX", {
                                                 minimumFractionDigits: 2,
                                             })}
                                         </p>
-                                        {applyDiscount && (
+                                        {membresiaEncontrada?.descuento && (
                                             <p className="text-sm text-neutral-400 line-through">
                                                 $
-                                                {precioBase.toLocaleString(
-                                                    "es-MX",
-                                                )}
+                                                {parseFloat(membresiaEncontrada.tipo_membresia.monto).toLocaleString("es-MX", {
+                                                    minimumFractionDigits: 2,
+                                                })}
                                             </p>
                                         )}
                                     </div>
