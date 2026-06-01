@@ -30,13 +30,13 @@ export interface MetodoPagoDTO {
     nombre : string;
 }
 
+
 export const paysService = {
     crearMembresiaConPago: async (payload: CrearNuevaMembresiaPagoDTO): Promise<any> => {
         // Apunta al ViewSet o endpoint coordinado que creamos en Django
         const response = await api.post('/pays/membresias/', payload);
         return response.data;
     },
-
     /**
      * Registra un pago de renovación para una membresía que ya existe.
      * Modifica de forma automática la fecha de vencimiento un mes más en el Backend.
@@ -61,5 +61,19 @@ export const paysService = {
     obtenerMetodosPago: async (): Promise<MetodoPagoDTO[]> => {
         const response = await api.get<MetodoPagoDTO[]>('/pays/metodos-de-pago/'); // Ajusta el endpoint si tu router varía
         return response.data;
-    }
+    },
+
+    /**
+     * Busca la membresía activa de un cliente usando su código de socio (ej: "S-10023").
+     * Retorna un array. Si está vacío, el cliente no tiene membresía registrada.
+     */
+    buscarMembresiaPorCodigoSocio: async (codigoSocio: string): Promise<any[]> => {
+        const response = await api.get<any[]>(`/pays/membresias/`, {
+            params: {
+                // Pasamos el query parameter exacto que configuramos en Django
+                'cliente__codigo_cliente': codigoSocio
+            }
+            });
+        return response.data;
+    },
 }

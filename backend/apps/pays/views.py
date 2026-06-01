@@ -2,6 +2,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from django_filters.rest_framework import DjangoFilterBackend
 from .models import Membresia, PagoMembresia, MetodoPago, TipoMembresia
 from .serializers import (
     TipoMembresiaSerializer,
@@ -30,7 +31,13 @@ class TipoMembresiaViewSet(viewsets.ModelViewSet):
 class MembresiaViewSet(viewsets.ModelViewSet):
     queryset = Membresia.objects.select_related('tipo_membresia', 'cliente').all()
     permission_classes = [IsAuthenticated]
-
+    filter_backends = [DjangoFilterBackend] # filtrado nativo de django
+    
+    # filtros de busqueda para que el cliente lo encuentre, y puede hacer busquedas desde la urls
+    filterset_fields = {
+        'cliente__codigo_cliente': ['exact'],
+    }
+    
     def get_serializer_class(self):
         if self.action == 'create':
             return RegistroNuevaMembresiaSerializer

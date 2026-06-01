@@ -16,3 +16,5 @@ djangorestframework-simplejwt>=5.3.0
 
 # Manejo de peticiones a api externa
 requests==2.33.1
+# Filtros de django+
+django-filter==25.2
