@@ -13,8 +13,6 @@ interface Member {
   name: string;
   status: MemberStatus;
   plan: string;
-  antiguedad: string;
-  cumplimiento: number;
 }
 
 const STATUS_OPTIONS = [
@@ -116,9 +114,7 @@ export const MembersDashboard = () => {
           
           //  DATOS TEMPORALES 
           // ! Estos se hardcodean por ahora hasta conectar el endpoint de Membresías/Asistencias
-          plan: 'Básico', 
-          antiguedad: 'Nuevo',
-          cumplimiento: 100 
+          plan: 'Básico'
         }));
 
         // 3. Filtrado Local (Client-Side Filtering)
@@ -264,8 +260,6 @@ export const MembersDashboard = () => {
                 <th className="p-6 text-[10px] font-black tracking-widest text-neutral-400 uppercase">Socio</th>
                 <th className="p-6 text-[10px] font-black tracking-widest text-neutral-400 uppercase">Estado</th>
                 <th className="p-6 text-[10px] font-black tracking-widest text-neutral-400 uppercase">Plan</th>
-                <th className="p-6 text-[10px] font-black tracking-widest text-neutral-400 uppercase">Antigüedad</th>
-                <th className="p-6 text-[10px] font-black tracking-widest text-neutral-400 uppercase">Cumplimiento</th>
                 <th className="p-6 text-[10px] font-black tracking-widest text-neutral-400 uppercase text-center">Acciones</th>
               </tr>
             </thead>
@@ -293,18 +287,11 @@ export const MembersDashboard = () => {
                         {member.plan}
                       </span>
                     </td>
-                    <td className="p-6 text-sm text-neutral-600 font-medium">{member.antiguedad}</td>
-                    <td className="p-6">
-                      <div className="w-full bg-neutral-100 h-2 rounded-full overflow-hidden">
-                        <div 
-                          className="bg-tertiary h-full transition-all duration-1000" 
-                          style={{ width: `${member.cumplimiento}%` }}
-                        ></div>
-                      </div>
-                      <p className="text-[9px] font-bold text-tertiary mt-1">{member.cumplimiento}% ASISTENCIA</p>
-                    </td>
                     <td className="p-6 text-center">
-                      <button className="bg-surface-variant p-2 rounded-lg hover:bg-primary hover:text-white transition-all opacity-0 group-hover:opacity-100">
+                      <button 
+                        onClick={() => navigate(`/members/editar/${member.id}`)}
+                        className="bg-surface-variant p-2 rounded-lg hover:bg-primary hover:text-white transition-all opacity-0 group-hover:opacity-100"
+                      >
                         <span className="material-symbols-outlined text-sm">edit</span>
                       </button>
                     </td>
@@ -312,7 +299,7 @@ export const MembersDashboard = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="p-12 text-center text-neutral-500">
+                  <td colSpan={4} className="p-12 text-center text-neutral-500">
                     <span className="material-symbols-outlined text-5xl mb-4 opacity-50">search_off</span>
                     <p className="font-headline font-bold text-lg">No se encontraron socios</p>
                     <p className="text-sm mt-1">Prueba con otros términos de búsqueda o filtros.</p>

@@ -5,6 +5,7 @@ export interface Cliente {
     codigo_cliente : string;
     nombres : string;
     apellido_paterno : string;
+    apellido_materno : string;
     curp : string;
     fecha_nacimiento : string;
     telefono : string;
@@ -38,5 +39,26 @@ export interface RegistrarClienteDTO {
 
 export const registrarCliente = async (cliente: RegistrarClienteDTO): Promise<any> => {
   const response = await api.post('/users/clientes/', cliente);
+  return response.data;
+};
+
+// Interfaz para actualizar el cliente
+export interface ActualizarClienteDTO {
+  telefono: string;
+  correo_electronico: string;
+  telefono_emergencia: string;
+  enfermedades: string;
+  estatus?: boolean;
+}
+
+// Obtener un cliente por su código único de 6 dígitos
+export const getClienteByCodigo = async (codigo: string): Promise<Cliente> => {
+  const response = await api.get<Cliente>(`/users/clientes/${codigo}/`);
+  return response.data;
+};
+
+// Actualizar un cliente usando PATCH por su código único de 6 dígitos
+export const actualizarCliente = async (codigo: string, cliente: ActualizarClienteDTO): Promise<Cliente> => {
+  const response = await api.patch<Cliente>(`/users/clientes/${codigo}/`, cliente);
   return response.data;
 };

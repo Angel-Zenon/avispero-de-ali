@@ -1,9 +1,11 @@
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import { Login } from './features/auth/views/Login';
 import { PasswordRecovery } from './features/auth/views/PasswordRecovery';
+import { NuevaContrasena } from './features/auth/views/NuevaContrasena';
 import { AccessControl } from './features/Access/AccessControl';
 import { MembersDashboard } from './features/Members/MembersDashboard';
 import { Registro } from './features/Members/Registro';
+import { EditClients } from './features/Members/EditClients';
 import { Pagos } from './features/Payments/Pagos';
 import { Recibo } from './features/Payments/Recibo';
 import { AdminStaffRegistration } from './features/Personal/AdminStaffRegistration';
@@ -11,8 +13,10 @@ import { AdminStaffManager } from './features/Personal/AdminStaffManager';
 import { AdminLayout } from './components/AdminLayout';
 import { MainLayout } from './components/MainLayout';
 import { PaymentsDashboard } from './features/Payments/PaymentsDashboard';
+import { NuevoPago } from './features/Payments/NuevoPago';
 import { StaffDashboard } from './features/Personal/StaffDashboard';
 import { StaffRegistration } from './features/Personal/StaffRegistration';
+import { EditStaff } from './features/Personal/EditStaff';
 import { Settings } from './features/Settings/Settings';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './features/auth/AuthContext';
@@ -29,6 +33,10 @@ const router = createBrowserRouter([
   {
     path: "/password-recovery",
     element: <PasswordRecovery />,
+  },
+  {
+    path: "/nueva-contrasena",
+    element: <NuevaContrasena />,
   },
   {
     
@@ -56,9 +64,12 @@ const router = createBrowserRouter([
           { path: "access-control", element: <AccessControl /> },
           { path: "members", element: <MembersDashboard /> },
           { path: "registro", element: <Registro /> },
+          { path: "members/editar/:codigo", element: <EditClients /> },
           { path: "pagos", element: <PaymentsDashboard /> },
+          { path: "pagos/nuevo", element: <NuevoPago /> },
           { path: "personal", element: <StaffDashboard /> },
           { path: "personal/nuevo", element: <StaffRegistration /> },
+          { path: "personal/editar/:id", element: <EditStaff /> },
           { path: "recibo", element: <Recibo /> },
           { path: "settings", element: <Settings /> },
         ]

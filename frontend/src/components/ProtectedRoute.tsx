@@ -13,35 +13,39 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
-  const token = localStorage.getItem('access_token');
+    const token = localStorage.getItem('access_token');
 
-  if (!token) { // si no hay token nos regresa al login
-    return <Navigate to="/login" replace />;
-  }
-
-  try {
-    const decoded = jwtDecode<DecodedToken>(token); 
-    const currentTime = Date.now() / 1000;
-
-    // Comprobamos si el token ya caducó
-    if (decoded.exp < currentTime) {
-      localStorage.removeItem('access_token');
-      localStorage.removeItem('refresh_token');
-      return <Navigate to="/login" replace />; // redirije al login tambien
+    if (!token) { 
+        return <Navigate to="/login" replace />;
     }
 
+    try {
+        const decoded = jwtDecode<DecodedToken>(token); 
+        const currentTime = Date.now() / 1000;
+        // corroboramos que no haya caducado
+        if (decoded.exp < currentTime) {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            return <Navigate to="/login" replace />; 
+        }
 
-    // Si la ruta es específica para ciertos roles y el del usuario no coincide con esos roles 
-    if (allowedRoles && !allowedRoles.includes(decoded.rol)) {
-      return <Navigate to="/access-control" replace />;
+        if (allowedRoles && allowedRoles.length > 0) {
+            const rolesPermitidosMinusculas = allowedRoles.map(role => role.toLowerCase());
+            const usuarioRolMinusculas = decoded.rol.toLowerCase();
+
+            // Si el rol del usuario no está dentro de los permitidos
+            if (!rolesPermitidosMinusculas.includes(usuarioRolMinusculas)) {
+                return <Navigate to="/login" replace />;
+            }
+        }
+
+        
+        return <Outlet />;
+        
+    } catch (error) {
+        // Si el token está corrupto o mal estructurado
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        return <Navigate to="/login" replace />;
     }
-
-    // Si pasó todas las reglas de seguridad, renderizamos la ruta solicitada
-    return <Outlet />;
-    
-  } catch (error) {
-    // Si alguien manipuló manualmente el token en el navegador y lo rompió
-    localStorage.removeItem('access_token');
-    return <Navigate to="/login" replace />;
-  }
 };
