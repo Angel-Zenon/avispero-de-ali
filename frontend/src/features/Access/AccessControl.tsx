@@ -1,73 +1,103 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { getClienteByCodigo } from "../Members/membersService";
+import type { Cliente } from "../Members/membersService";
+import { accessService } from "./accesService";
 
 type ValidationStatus = 'idle' | 'success' | 'error' | 'loading';
 
 export const AccessControl = () => {
   const navigate = useNavigate();
-  const [pin, setPin] = useState("");
+  const [displayCode, setDisplayCode] = useState("");
+  const [statusMessage, setStatusMessage] = useState("ESPERANDO IDENTIFICACIÓN...");
   const [status, setStatus] = useState<ValidationStatus>('idle');
+  const [validatedSocio, setValidatedSocio] = useState<Cliente | null>(null);
+  
   const MAX_ID_LENGTH = 6;
 
-  const mockMember = {
-    id: "882340",
-    name: "Ivan",
-    plan: "Premium",
-    daysLeft: 142,
-    workoutsThisMonth: 12,
-    lastVisit: "Hace 2 días"
-  };
-
-  // --- NUEVA LÓGICA: Temporizador de 10 segundos ---
+  // --- Temporizador de 10 segundos para restablecer el estado ---
   useEffect(() => {
-    // Usamos ReturnType para evitar el error de NodeJS.Timeout
     let timer: ReturnType<typeof setTimeout>;
-    // Si el estado es success o error, iniciamos la cuenta regresiva
     if (status === 'success' || status === 'error') {
       timer = setTimeout(() => {
         setStatus('idle'); // Regresa a "Esperando identificación..."
-        setPin(""); // Limpia el input para el siguiente socio
-      }, 10000);  // 10,000 milisegundos = 10 segundos
+        setStatusMessage("ESPERANDO IDENTIFICACIÓN...");
+        setDisplayCode(""); // Limpia el input para el siguiente socio
+        setValidatedSocio(null);
+      }, 15000);
     }
 
     return () => {
       if (timer) clearTimeout(timer);
     };
   }, [status]);
-  // ------------------------------------------------
 
-  const handleKeyPress = (num: string) => {
-    if (pin.length < MAX_ID_LENGTH) setPin(prev => prev + num);
+  const handleKeyClick = (num: string) => {
+    if (displayCode.length < 6) setDisplayCode(prev => prev + num);
   };
 
   const handlePhysicalKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     const allowedKeys = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter'];
     if (allowedKeys.includes(e.key)) {
-      if (e.key === 'Enter') handleValidate();
+      if (e.key === 'Enter') handleValidateAccess();
       return;
-    };
-    if (!/^[0-9]$/.test(e.key) || pin.length >= MAX_ID_LENGTH) e.preventDefault();
+    }
+    if (!/^[0-9]$/.test(e.key) || displayCode.length >= MAX_ID_LENGTH) e.preventDefault();
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/\D/g, "");
-    setPin(value.slice(0, MAX_ID_LENGTH));
+    setDisplayCode(value.slice(0, MAX_ID_LENGTH));
   };
 
   const handleDelete = () => {
-    setPin(prev => prev.slice(0, -1));
+    setDisplayCode(prev => prev.slice(0, -1));
   };
 
-  const handleValidate = () => {
-    if (!pin) return;
+  const handleClear = () => setDisplayCode('');
+
+  const handleValidateAccess = async () => {
+    if (displayCode.length < 4) return;
+
     setStatus('loading');
-    setTimeout(() => {
-      if (pin === mockMember.id) {
-        setStatus('success');
-      } else {
-        setStatus('error');
-      }
-    }, 800);
+    setStatusMessage("VALIDANDO...");
+    setValidatedSocio(null);
+
+    try {
+      // 1. Buscamos al cliente por su código de 6 dígitos (S-10023 o 10023)
+      const cliente = await getClienteByCodigo(displayCode);
+      
+      // 2. Intentamos registrar la asistencia usando su ID interno (id: 45)
+      await accessService.registrarAsistencia({
+        cliente: cliente.id 
+      });
+
+      // ÉXITO: Membresía vigente y registro guardado
+      setValidatedSocio(cliente);
+      setStatus('success');
+      setStatusMessage(`¡BIENVENIDO, ${cliente.nombres.toUpperCase()}!`);
+      alert("ACCESO AUTORIZADO");
+      handleClear();
+
+    } catch (error: any) {
+      setStatus('error');
+      // ERROR: Cliente no encontrado o Membresía vencida (Error 400 de Django)
+      const errorMsg = error.response?.data?.cliente?.[0] || error.response?.data?.error || "ERROR DE ACCESO";
+      setStatusMessage(errorMsg.toUpperCase());
+      alert(`DENEGADO: ${errorMsg}`);
+    }
+  };
+
+  // Determinar dinámicamente el color de fondo de la columna derecha
+  const getRightColBg = () => {
+    const msg = statusMessage.toUpperCase();
+    if (msg.includes("BIENVENIDO") || status === 'success') {
+      return "bg-green-600 text-white";
+    }
+    if (msg.includes("DENEGADO") || msg.includes("VENCIDA") || msg.includes("ERROR") || msg.includes("NO ENCONTRADO") || status === 'error') {
+      return "bg-red-600 text-white";
+    }
+    return "bg-surface text-on-surface";
   };
 
   return (
@@ -92,7 +122,7 @@ export const AccessControl = () => {
             <input
               className="w-full bg-transparent border-none focus:ring-0 text-5xl font-headline font-bold text-on-surface tracking-[0.2em] placeholder-surface-variant/30 outline-none"
               type="text"
-              value={pin}
+              value={displayCode}
               onChange={handleInputChange}
               onKeyDown={handlePhysicalKey}
               placeholder="000000"
@@ -105,8 +135,8 @@ export const AccessControl = () => {
               key === "" ? <div key={index} /> : (
                 <button
                   key={index}
-                  onClick={() => handleKeyPress(key)}
-                  className="h-16 w-16 flex items-center justify-center text-xl font-bold font-headline bg-surface-container-low rounded-xl hover:bg-primary-container transition-all active:scale-95 shadow-sm"
+                  onClick={() => handleKeyClick(key)}
+                  className="h-16 w-16 flex items-center justify-center text-xl font-bold font-headline bg-surface-container-low rounded-xl hover:bg-primary-container text-black transition-all active:scale-95 shadow-sm"
                 >
                   {key}
                 </button>
@@ -116,13 +146,13 @@ export const AccessControl = () => {
               onClick={handleDelete}
               className="h-16 w-16 flex items-center justify-center bg-surface-container-high rounded-xl hover:bg-error-container hover:text-white transition-all shadow-sm"
             >
-              <span className="material-symbols-outlined text-2xl">backspace</span>
+              <span className="material-symbols-outlined text-2xl text-black hover:text-white">backspace</span>
             </button>
           </div>
 
           <div className="pt-4">
             <button
-              onClick={handleValidate}
+              onClick={handleValidateAccess}
               disabled={status === 'loading'}
               className="w-full bg-primary text-on-primary font-headline font-extrabold text-xl py-5 rounded-xl shadow-lg active:scale-95 transition-all flex items-center justify-center space-x-3 disabled:opacity-50"
             >
@@ -136,14 +166,14 @@ export const AccessControl = () => {
       </section>
 
       {/* COLUMNA DERECHA */}
-      <section className="flex-1 bg-surface flex flex-col p-12 space-y-12 overflow-y-auto">
+      <section className={`flex-1 flex flex-col p-12 space-y-12 overflow-y-auto transition-colors duration-300 ${getRightColBg()}`}>
 
         {/* ESTADO IDLE */}
         {status === 'idle' && (
           <div className="flex flex-col items-center justify-center h-full space-y-8 animate-in fade-in duration-500">
             <div className="text-center opacity-30">
               <span className="material-symbols-outlined text-8xl mb-4">qr_code_scanner</span>
-              <p className="font-headline font-bold text-xl uppercase tracking-widest">Esperando identificación...</p>
+              <p className="font-headline font-bold text-xl uppercase tracking-widest">{statusMessage}</p>
             </div>
             <div className="w-full max-w-md pt-8 border-t border-outline-variant/10">
               <button
@@ -162,16 +192,24 @@ export const AccessControl = () => {
           </div>
         )}
 
+        {/* ESTADO LOADING */}
+        {status === 'loading' && (
+          <div className="flex flex-col items-center justify-center h-full space-y-4 animate-in fade-in duration-300">
+            <div className="w-12 h-12 border-4 border-white border-t-transparent rounded-full animate-spin"></div>
+            <p className="font-headline font-bold text-xl uppercase tracking-widest">{statusMessage}</p>
+          </div>
+        )}
+
         {/* ESTADO SUCCESS */}
         {status === 'success' && (
           <div className="animate-in fade-in slide-in-from-right-4 duration-300">
             {/* Ficha de Identificación */}
-            <div className="relative bg-white rounded-2xl p-8 border-l-8 border-tertiary shadow-xl mb-6">
+            <div className="relative bg-white rounded-2xl p-8 border-l-8 border-tertiary shadow-xl mb-6 text-black">
               <div className="flex items-start justify-between mb-8">
                 <div className="flex items-center space-x-6">
                   <div className="relative">
                     <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-surface shadow-md">
-                      <img alt="Member" src="https://ui-avatars.com/api/?name=Ivan+Socio&background=e3fd74&color=516000&bold=true" />
+                      <img alt="Member" src={`https://ui-avatars.com/api/?name=${validatedSocio ? encodeURIComponent(validatedSocio.nombres + '+' + validatedSocio.apellido_paterno) : 'Socio'}&background=e3fd74&color=516000&bold=true`} />
                     </div>
                     <div className="absolute bottom-0 right-0 w-8 h-8 bg-tertiary text-white rounded-full flex items-center justify-center ring-4 ring-white">
                       <span className="material-symbols-outlined text-sm">check</span>
@@ -181,45 +219,45 @@ export const AccessControl = () => {
                     <span className="bg-tertiary-container text-on-tertiary-container text-[10px] font-black px-2 py-0.5 rounded-full tracking-widest uppercase">
                       Membresía Activa
                     </span>
-                    <h2 className="font-headline font-extrabold text-3xl text-on-surface mt-2">
-                      ¡Bienvenido, {mockMember.name}!
+                    <h2 className="font-headline font-extrabold text-3xl text-on-surface mt-2 text-black">
+                      ¡Bienvenido, {validatedSocio ? validatedSocio.nombres : 'Socio'}!
                     </h2>
-                    <p className="text-on-surface-variant text-sm font-medium">
-                      Socio #{mockMember.id} • Plan {mockMember.plan}
+                    <p className="text-on-surface-variant text-sm font-medium text-gray-500">
+                      Socio #{validatedSocio?.codigo_cliente || displayCode} • CURP: {validatedSocio?.curp}
                     </p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-[10px] font-bold text-neutral-400 tracking-widest uppercase mb-1">ÚLTIMA VISITA</p>
-                  <p className="font-headline font-bold text-on-surface">{mockMember.lastVisit}</p>
+                  <p className="text-[10px] font-bold text-neutral-400 tracking-widest uppercase mb-1">Estatus del Acceso</p>
+                  <p className="font-headline font-bold text-tertiary">AUTORIZADO</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-surface p-4 rounded-xl border border-outline-variant/10">
-                  <p className="text-[10px] font-bold text-neutral-400 tracking-widest uppercase mb-1">DÍAS RESTANTES</p>
-                  <p className="text-3xl font-headline font-extrabold text-on-surface">{mockMember.daysLeft}</p>
+                  <p className="text-[10px] font-bold text-neutral-400 tracking-widest uppercase mb-1">Estatus</p>
+                  <p className="text-3xl font-headline font-extrabold text-tertiary">Activo</p>
                 </div>
                 <div className="bg-surface p-4 rounded-xl border border-outline-variant/10">
-                  <p className="text-[10px] font-bold text-neutral-400 tracking-widest uppercase mb-1">ENTRENAMIENTOS ESTE MES</p>
-                  <p className="text-3xl font-headline font-extrabold text-on-surface">{mockMember.workoutsThisMonth}</p>
+                  <p className="text-[10px] font-bold text-neutral-400 tracking-widest uppercase mb-1">Contacto de Emergencia</p>
+                  <p className="text-sm font-headline font-bold text-on-surface text-black">{validatedSocio?.telefono_emergencia || 'No registrado'}</p>
                 </div>
               </div>
             </div>
 
-            {/* BOTÓN EXTRA: Por si el socio validado viene acompañado de un amigo que quiere registrarse */}
+            {/* BOTÓN EXTRA */}
             <button
               onClick={() => navigate('/registro')}
-              className="w-full bg-white border border-outline-variant/20 hover:border-primary/50 p-4 rounded-xl transition-all flex items-center justify-center space-x-3 shadow-sm hover:shadow-md group"
+              className="w-full bg-white border border-outline-variant/20 hover:border-primary/50 p-4 rounded-xl transition-all flex items-center justify-center space-x-3 shadow-sm hover:shadow-md group text-black"
             >
               <span className="material-symbols-outlined text-primary group-hover:scale-110 transition-transform">person_add</span>
-              <span className="text-xs font-black text-on-surface uppercase tracking-widest">Añadir Nuevo Socio / Acompañante</span>
+              <span className="text-xs font-black text-on-surface uppercase tracking-widest text-black">Añadir Nuevo Socio / Acompañante</span>
             </button>
           </div>
         )}
 
         {/* ESTADO ERROR */}
         {status === 'error' && (
-          <div className="relative bg-white rounded-2xl p-8 border-l-8 border-[#a67c6d] shadow-xl animate-in zoom-in-95 duration-200">
+          <div className="relative bg-white rounded-2xl p-8 border-l-8 border-[#a67c6d] shadow-xl animate-in zoom-in-95 duration-200 text-black">
             <div className="flex items-center space-x-6 mb-8">
               <div className="w-24 h-24 rounded-full bg-[#f8f1ee] flex items-center justify-center text-[#a67c6d]">
                 <span className="material-symbols-outlined text-5xl">person_off</span>
@@ -229,25 +267,29 @@ export const AccessControl = () => {
                   Acceso Denegado
                 </span>
                 <h2 className="font-headline font-extrabold text-4xl text-[#6b6b6b] mt-2 leading-tight">
-                  Usuario No Encontrado
+                  {statusMessage}
                 </h2>
               </div>
             </div>
 
-            {/* BOTONES RESTAURADOS: Recuperar ID y Nuevo Socio */}
+            {/* BOTONES RESTAURADOS */}
             <div className="flex space-x-4">
               <button
-                onClick={() => console.log('Pendiente: Lógica Recuperar ID')}
-                className="flex-1 py-4 bg-[#e5e7e7] rounded-xl text-[11px] font-black tracking-widest text-[#5a5c5c] hover:bg-surface-variant transition-colors uppercase"
+                onClick={() => navigate('/registro')}
+                className="flex-1 py-4 bg-[#e5e7e7] rounded-xl text-[11px] font-black tracking-widest text-[#5a5c5c] hover:bg-surface-variant transition-colors uppercase text-black"
               >
-                Recuperar ID
+                Registrar Socio
               </button>
               <button
-                onClick={() => navigate('/registro')}
-                className="flex-1 py-4 bg-primary text-on-primary rounded-xl font-black tracking-widest text-[11px] uppercase shadow-lg hover:bg-primary-dim transition-all flex items-center justify-center space-x-2"
+                onClick={() => {
+                  setStatus('idle');
+                  setStatusMessage("ESPERANDO IDENTIFICACIÓN...");
+                  setDisplayCode("");
+                }}
+                className="flex-1 py-4 bg-primary text-on-primary rounded-xl font-black tracking-widest text-[11px] uppercase shadow-lg hover:bg-primary-dim transition-all flex items-center justify-center space-x-2 text-black"
               >
-                <span className="material-symbols-outlined text-lg">person_add</span>
-                <span>Nuevo Cliente</span>
+                <span className="material-symbols-outlined text-lg">sync</span>
+                <span>Reintentar</span>
               </button>
             </div>
           </div>
