@@ -30,7 +30,12 @@ export interface MetodoPagoDTO {
     nombre : string;
 }
 
-
+export interface PaginatedResponse<T> {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: T[];
+}
 export const paysService = {
     crearMembresiaConPago: async (payload: CrearNuevaMembresiaPagoDTO): Promise<any> => {
         // Apunta al ViewSet o endpoint coordinado que creamos en Django
@@ -76,4 +81,18 @@ export const paysService = {
             });
         return response.data;
     },
+    /**
+     * Obtiene el historial de pagos paginado y con soporte de búsqueda global por texto.
+     * @param page El número de página actual (por defecto 1)
+     * @param query El término de búsqueda escrito por la recepcionista (opcional)
+     */
+    obtenerHistorialPagos: async (page: number = 1, query: string = ''): Promise<PaginatedResponse<any>> => {
+        const response = await api.get<PaginatedResponse<any>>('/pays/pagos-de-membresias/', {
+        params: {
+            page: page,
+            search: query || undefined // Si el query está vacío, no manda el parámetro
+        }
+        });
+        return response.data;
+    }
 }

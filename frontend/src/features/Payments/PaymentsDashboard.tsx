@@ -2,50 +2,11 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { BuscadorSocio } from "../../components/BuscadorSocio";
 import { MetodoPago } from "../../components/MetodoPago";
+import { Paginador } from "../../components/Paginador";
 import type { RegistrarRenovacionPagoDTO, MetodoPagoDTO } from "./payService"; 
 import { paysService } from "./payService";
 
-const PLANES_MEMBRESIA = [
-    { id: "mensual", name: "Mensual", price: 500 },
-    { id: "trimestral", name: "Trimestral", price: 1500 },
-    { id: "anual", name: "Anual", price: 5500 },
-];
 
-interface Transaction {
-    folio: string;
-    member: string;
-    amount: number;
-    concept: string;
-    method: string;
-    date: string;
-}
-
-const MOCK_TRANSACTIONS: Transaction[] = [
-    {
-        folio: "TX-001",
-        member: "Irving Pérez",
-        amount: 500.0,
-        concept: "Mensualidad",
-        method: "Efectivo",
-        date: "06 May 2026 10:30",
-    },
-    {
-        folio: "TX-002",
-        member: "Maria Gonzalez",
-        amount: 1500.0,
-        concept: "Trimestral",
-        method: "Transferencia",
-        date: "06 May 2026 11:15",
-    },
-    {
-        folio: "TX-003",
-        member: "Juan Camaney",
-        amount: 500.0,
-        concept: "Mensualidad",
-        method: "Efectivo",
-        date: "06 May 2026 12:00",
-    },
-];
 
 export const PaymentsDashboard = () => {
     const navigate = useNavigate();
@@ -54,26 +15,41 @@ export const PaymentsDashboard = () => {
     // Modal State
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [socioSearch, setSocioSearch] = useState("");
-    const [plan] = useState("mensual");
     const [paymentMethod, setPaymentMethod] = useState<number | "">("");
     const [listaMetodos, setListaMetodos] = useState<MetodoPagoDTO[]>([]);
-    const [applyDiscount, setApplyDiscount] = useState(false);
-    const [discountValue, setDiscountValue] = useState(0.1);
-    
-    // Dynamic calculations
-    const precioBase = PLANES_MEMBRESIA.find((p) => p.id === plan)?.price ?? 0;
-    const total = applyDiscount ? precioBase * (1 - discountValue) : precioBase;
 
-    const filtered = MOCK_TRANSACTIONS.filter(
-        (t) =>
-            t.folio.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            t.member.toLowerCase().includes(searchQuery.toLowerCase()),
-    );
 
     const [membresiaEncontrada, setMembresiaEncontrada] = useState<any | null>(null);
     const [montoTotal, setMontoTotal] = useState<number>(0);
     const [isSearchingSocio, setIsSearchingSocio] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+
+    // Estados para paginacion e historial
+    const [pagos, setPagos] = useState<any[]>([]);
+    const [paginaActual, setPaginaActual] = useState(1);
+    const [totalRegistros, setTotalRegistros] = useState(0);
+
+    // Efecto para traer el historial financiero con debounce
+    useEffect(() => {
+        const cargarHistorial = async () => {
+            setIsLoading(true);
+            try {
+                const data = await paysService.obtenerHistorialPagos(paginaActual, searchQuery);
+                setPagos(data.results || []);
+                setTotalRegistros(data.count || 0);
+            } catch (error) {
+                console.error("Error al traer el historial financiero:", error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        const delayDebounce = setTimeout(() => {
+            cargarHistorial();
+        }, 400);
+
+        return () => clearTimeout(delayDebounce);
+    }, [paginaActual, searchQuery]);
 
     // Cargar catálogo de métodos de pago desde el backend
     useEffect(() => {
@@ -227,7 +203,10 @@ export const PaymentsDashboard = () => {
                         <input
                             type="text"
                             value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
+                            onChange={(e) => {
+                                setSearchQuery(e.target.value);
+                                setPaginaActual(1);
+                            }}
                             placeholder="Buscar por folio o socio..."
                             className="w-full bg-surface-container-low pl-12 pr-6 py-3 rounded-full text-sm outline-none focus:ring-2 ring-primary/20 transition-all border border-transparent focus:border-primary/20"
                         />
@@ -262,43 +241,68 @@ export const PaymentsDashboard = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-outline-variant/5">
-                            {filtered.map((tx) => (
-                                <tr
-                                    key={tx.folio}
-                                    className="hover:bg-surface-container-low transition-colors group"
-                                >
-                                    <td className="p-6 text-sm text-neutral-500 font-mono">
-                                        {tx.folio}
-                                    </td>
-                                    <td className="p-6 font-bold text-on-surface">
-                                        {tx.member}
-                                    </td>
-                                    <td className="p-6 text-sm">
-                                        {tx.concept}
-                                    </td>
-                                    <td className="p-6 text-sm">{tx.method}</td>
-                                    <td className="p-6 font-bold text-on-surface">
-                                        ${tx.amount.toFixed(2)}
-                                    </td>
-                                    <td className="p-6 text-sm text-neutral-500">
-                                        {tx.date}
-                                    </td>
-                                    <td className="p-6 text-center">
-                                        <button
-                                            onClick={() => navigate("/recibo")}
-                                            className="bg-surface-variant px-3 py-2 rounded-lg hover:bg-primary hover:text-white transition-all text-xs font-bold uppercase tracking-wider flex items-center gap-2 mx-auto"
-                                        >
-                                            <span className="material-symbols-outlined text-sm">
-                                                print
-                                            </span>{" "}
-                                            Imprimir
-                                        </button>
+                            {isLoading && pagos.length === 0 ? (
+                                <tr>
+                                    <td colSpan={7} className="p-12 text-center">
+                                        <div className="flex flex-col items-center justify-center space-y-3">
+                                            <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+                                            <p className="text-sm text-gray-500 font-medium">Cargando transacciones...</p>
+                                        </div>
                                     </td>
                                 </tr>
-                            ))}
+                            ) : pagos.length === 0 ? (
+                                <tr>
+                                    <td colSpan={7} className="p-12 text-center text-sm text-neutral-400 font-medium">
+                                        No se encontraron transacciones en esta página.
+                                    </td>
+                                </tr>
+                            ) : (
+                                pagos.map((tx) => (
+                                    <tr
+                                        key={tx.id}
+                                        className="hover:bg-surface-container-low transition-colors group"
+                                    >
+                                        <td className="p-6 text-sm text-neutral-500 font-mono">
+                                            PM-{String(tx.id).padStart(3, "0")}
+                                        </td>
+                                        <td className="p-6 font-bold text-on-surface">
+                                            {tx.membresia.cliente.nombres} {tx.membresia.cliente.apellido_paterno}
+                                        </td>
+                                        <td className="p-6 text-sm">
+                                            Membresía {tx.membresia.tipo_membresia.nombre}
+                                        </td>
+                                        <td className="p-6 text-sm">{tx.metodo_pago.nombre}</td>
+                                        <td className="p-6 font-bold text-on-surface">
+                                            ${parseFloat(tx.monto_cobrado).toFixed(2)}
+                                        </td>
+                                        <td className="p-6 text-sm text-neutral-500">
+                                            {tx.fecha_pago}
+                                        </td>
+                                        <td className="p-6 text-center">
+                                            <button
+                                                onClick={() => navigate("/recibo")}
+                                                className="bg-surface-variant px-3 py-2 rounded-lg hover:bg-primary hover:text-white transition-all text-xs font-bold uppercase tracking-wider flex items-center gap-2 mx-auto"
+                                            >
+                                                <span className="material-symbols-outlined text-sm">
+                                                    print
+                                                </span>{" "}
+                                                Imprimir
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
                         </tbody>
                     </table>
                 </div>
+
+                {/* Controles de Paginación */}
+                <Paginador
+                    paginaActual={paginaActual}
+                    totalRegistros={totalRegistros}
+                    registrosPorPagina={10}
+                    onCambiarPagina={(page) => setPaginaActual(page)}
+                />
             </div>
 
             {/* Modal de Nuevo Pago */}
