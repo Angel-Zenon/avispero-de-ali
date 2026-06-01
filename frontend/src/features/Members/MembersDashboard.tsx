@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type {  Cliente } from './membersService';
-import  {  getClientes } from './membersService';
+import type { Cliente, MembresiaStats } from './membersService';
+import { getClientes, getMembresiaStats } from './membersService';
 
 type MemberStatus = 'Activo' | 'Inactivo' | 'Por Vencer';
 type PlanType = 'Todos' | 'Básico' | 'Premium' | 'VIP';
@@ -88,6 +88,20 @@ export const MembersDashboard = () => {
   const [planFilter, setPlanFilter] = useState<PlanType>('Todos');
   const [members, setMembers] = useState<Member[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [stats, setStats] = useState<MembresiaStats | null>(null);
+
+  // Cargar las estadísticas reales al montar el componente
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const statsData = await getMembresiaStats();
+        setStats(statsData);
+      } catch (error) {
+        console.error("Error al obtener las estadísticas reales del backend:", error);
+      }
+    };
+    fetchStats();
+  }, []);
 
   // 3. Implementar un "Debounce" (Optimización Crítica)
   useEffect(() => {
@@ -181,36 +195,43 @@ export const MembersDashboard = () => {
 
       {/* TARJETAS DE MÉTRICAS */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-3xl border border-outline-variant/10 shadow-sm">
-          <p className="text-[10px] font-black text-neutral-400 tracking-widest uppercase">Más Cumplido (Asistencias)</p>
+        <div className="bg-white p-6 rounded-3xl border border-outline-variant/10 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 group">
+          <p className="text-[10px] font-black text-neutral-400 tracking-widest uppercase">Socios Activos</p>
           <div className="flex items-center mt-4 space-x-4">
-            <div className="w-12 h-12 rounded-full bg-tertiary/10 flex items-center justify-center text-tertiary">
-              <span className="material-symbols-outlined">workspace_premium</span>
+            <div className="w-12 h-12 rounded-full bg-green-100 text-green-700 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <span className="material-symbols-outlined">group</span>
             </div>
             <div>
-              <p className="text-xl font-bold text-on-surface">Ivan Socio</p>
-              <p className="text-xs text-tertiary font-bold">28 asistencias / mes</p>
+              <p className="text-3xl font-black text-on-surface">{stats?.socios_activos ?? 0}</p>
+              <p className="text-xs text-neutral-500 font-medium">Membresía vigente hoy</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-3xl border border-outline-variant/10 shadow-sm">
-          <p className="text-[10px] font-black text-neutral-400 tracking-widest uppercase">Mayor Antigüedad</p>
+        <div className="bg-white p-6 rounded-3xl border border-outline-variant/10 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 group">
+          <p className="text-[10px] font-black text-neutral-400 tracking-widest uppercase">Renovaciones del Mes</p>
           <div className="flex items-center mt-4 space-x-4">
-            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-              <span className="material-symbols-outlined">history</span>
+            <div className="w-12 h-12 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <span className="material-symbols-outlined">sync</span>
             </div>
             <div>
-              <p className="text-xl font-bold text-on-surface">Angel Zenon</p>
-              <p className="text-xs text-primary font-bold">Registrado hace 2 años</p>
+              <p className="text-3xl font-black text-on-surface">{stats?.renovaciones_mes ?? 0}</p>
+              <p className="text-xs text-neutral-500 font-medium">Vencen este mes corriente</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-3xl border border-outline-variant/10 shadow-sm">
-          <p className="text-[10px] font-black text-neutral-400 tracking-widest uppercase">Total Activos</p>
-          <p className="text-4xl font-black text-on-surface mt-2">1,240</p>
-          <p className="text-xs text-green-600 font-bold mt-1">↑ 12% este mes</p>
+        <div className="bg-white p-6 rounded-3xl border border-outline-variant/10 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 group">
+          <p className="text-[10px] font-black text-neutral-400 tracking-widest uppercase">Nuevos Socios</p>
+          <div className="flex items-center mt-4 space-x-4">
+            <div className="w-12 h-12 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <span className="material-symbols-outlined">person_add</span>
+            </div>
+            <div>
+              <p className="text-3xl font-black text-on-surface">{stats?.nuevos_socios ?? 0}</p>
+              <p className="text-xs text-neutral-500 font-medium">Inscritos en el mes actual</p>
+            </div>
+          </div>
         </div>
       </div>
 

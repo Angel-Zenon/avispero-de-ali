@@ -62,3 +62,14 @@ export const actualizarCliente = async (codigo: string, cliente: ActualizarClien
   const response = await api.patch<Cliente>(`/users/clientes/${codigo}/`, cliente);
   return response.data;
 };
+
+export interface MembresiaStats {
+  socios_activos: number;
+  renovaciones_mes: number;
+  nuevos_socios: number;
+}
+
+export const getMembresiaStats = async (): Promise<MembresiaStats> => {
+  const response = await api.get<MembresiaStats>('/pays/membresias/stats/');
+  return response.data;
+};

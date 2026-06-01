@@ -7,6 +7,7 @@ import { CheckboxDescuento } from "../../components/CheckboxDescuento";
 import { InputDescuento } from "../../components/InputDescuento";
 import { paysService } from "./payService";
 import type { TipoMembresiaDTO, MetodoPagoDTO } from "./payService";
+import { Recibo } from "./Recibo";
 
 export const NuevoPago = () => {
     // Estados de datos dinámicos del Backend
@@ -20,6 +21,7 @@ export const NuevoPago = () => {
     const [applyDiscount, setApplyDiscount] = useState(false);
     const [discountValue, setDiscountValue] = useState(0.1);
     const [isLoading, setIsLoading] = useState(false);
+    const [reciboData, setReciboData] = useState<any | null>(null);
 
     useEffect(() => {
         const cargarCatalogos = async () => {
@@ -81,7 +83,7 @@ export const NuevoPago = () => {
         setIsLoading(true);
         try {
             // armamos el payload con el DTO coordinado
-            await paysService.crearMembresiaConPago({
+            const data = await paysService.crearMembresiaConPago({
                 cliente_id: parseInt(socioSearch, 10),
                 tipo_membresia_id: Number(plan),
                 descuento: applyDiscount,
@@ -96,8 +98,8 @@ export const NuevoPago = () => {
             // Limpiamos el historial de navegación para no repetir el proceso por accidente
             window.history.replaceState({}, document.title);
 
-            // Redirigimos al panel general de miembros o dashboard financiero
-            navigate("/pagos");
+            // Guardamos los datos del recibo para mostrarlo en pantalla
+            setReciboData(data);
         } catch (error: any) {
             console.error(
                 "Error en la transacción coordinada:",
@@ -108,6 +110,12 @@ export const NuevoPago = () => {
             setIsLoading(false);
         }
     };
+
+    // Si hay datos en reciboData, mostramos el componente de recibo en lugar del formulario
+    if (reciboData) {
+        return <Recibo membresia={reciboData} />;
+    }
+
     return (
         <div className="min-h-screen bg-surface-lowest animate-in fade-in duration-500">
             {/* Header de página */}
