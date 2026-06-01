@@ -2,6 +2,8 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.filters import SearchFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from .models import Membresia, PagoMembresia, MetodoPago, TipoMembresia
 from .serializers import (
@@ -70,4 +72,37 @@ class PagoMembresiaViewSet(viewsets.ModelViewSet) :
         if self.action in ['create', 'update', 'partial_update']:
             return PagoMembresiaWriteSerializer
         return PagoMembresiaReadSerializer
+
+# paginación personalizada de 10 en 10
+class HistorialPagosPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = 'page_size' 
+    max_page_size = 100
+class PagoMembresiaViewSet(viewsets.ModelViewSet):
+    queryset = PagoMembresia.objects.select_related(
+        'membresia__cliente', 
+        'membresia__tipo_membresia', 
+        'metodo_pago', 
+        'empleado__usuario'
+    ).all().order_by('-fecha_pago', '-id') # Ordenamos del más reciente al más antiguo
     
+    permission_classes = [IsAuthenticated]
+    
+    # agregamos la paginación de 10 en 10
+    pagination_class = HistorialPagosPagination
+    
+    # configuramos los motores de filtros y búsquedas por texto
+    filter_backends = [DjangoFilterBackend, SearchFilter]
+    
+    # parametros de bsqueda
+    search_fields = [
+        'id',                                # Buscar por Folio directo (ej: 1, 2, 3)
+        'membresia__cliente__nombres',         # Buscar por nombre del socio
+        'membresia__cliente__apellido_paterno',# Buscar por apellido
+        'membresia__cliente__codigo_cliente'   # Buscar por su código único (ej: S-10023)
+    ]
+
+    def get_serializer_class(self):
+        if self.action in ['create', 'update', 'partial_update']:
+            return PagoMembresiaWriteSerializer
+        return PagoMembresiaReadSerializer
