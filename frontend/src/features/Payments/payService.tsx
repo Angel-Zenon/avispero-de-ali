@@ -94,5 +94,10 @@ export const paysService = {
         }
         });
         return response.data;
+    },
+
+    enviarComprobante: async (id: number | string): Promise<any> => {
+        const response = await api.post(`/pays/membresias/${id}/enviar-comprobante/`);
+        return response.data;
     }
 }

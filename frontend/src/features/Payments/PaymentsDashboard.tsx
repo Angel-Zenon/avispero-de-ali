@@ -280,7 +280,7 @@ export const PaymentsDashboard = () => {
                                         </td>
                                         <td className="p-6 text-center">
                                             <button
-                                                onClick={() => navigate("/recibo")}
+                                                onClick={() => navigate("/recibo", { state: { membresia: tx.membresia } })}
                                                 className="bg-surface-variant px-3 py-2 rounded-lg hover:bg-primary hover:text-white transition-all text-xs font-bold uppercase tracking-wider flex items-center gap-2 mx-auto"
                                             >
                                                 <span className="material-symbols-outlined text-sm">
